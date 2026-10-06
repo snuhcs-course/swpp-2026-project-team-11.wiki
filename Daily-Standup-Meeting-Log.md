@@ -30,8 +30,9 @@
     * ⚠️ Blockers:
 * Shinseo Kim
     * ✅ Yesterday: 초기 백엔드 코드 (django) 셋업
-    * 🔧 Today: Menu db 구현 완료
+    * 🔧 Today: Menu preprocessing 및 db 구성
     * ⚠️ Blockers:
+
 
 ## 2026-09-28
 
