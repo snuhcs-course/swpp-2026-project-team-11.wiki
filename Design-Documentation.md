@@ -5,7 +5,7 @@
 | Version | Date | Description |
 |:---:|:---:|---|
 | 1.0 | 2026-09-28 | Initial draft |
-| 1.1 | 2026-10-06 | Updated for the Iteration 1 working demo (MVP 1). **Architecture:** replaced the outline diagram with the implemented components (Android MVVM layers, Django apps, SQLite, Siksha, Gemini) and the data flow of one turn; listed external libraries; added the rationale for server-side sessions, a single reply shape, a server-side question limit and server-provided text. **Design details (new):** REST API, session state and error format, database schema, backend and client class diagrams, the question engine algorithm, the menu and feature pipeline, the session state machine, and implementation-level decisions on concurrency, stale requests, reply validation and configuration. |
+| 1.1 | 2026-10-06 | Updated system architecture and added design details for the Iteration 1 demo |
 
 ## 2. System Design
 

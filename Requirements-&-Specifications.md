@@ -5,7 +5,7 @@
 | Version | Date | Description |
 |:---:|:---:|---|
 | 1.0 | 2026-09-26 | Initial draft |
-| 1.1 | 2026-10-06 | Updated for the Iteration 1 working demo (MVP 1). **Abstract:** candidates are the dishes SNU cafeterias serve that day; answers use a six-step scale; the app proposes a dish and the user confirms. **New 2.1:** scope of the current release. **User stories:** revised US-1 to US-4 to match the implemented behavior and added acceptance criteria for failure cases; added US-7 (recommend now), US-8 (go back), US-9 (start over) and US-10 (recover from a failed request). **Non-functional:** added question limit, reliability, consistency, compatibility and language. **New section 7:** wireframe, what each screen allows, transitions and failure handling. |
+| 1.1 | 2026-10-06 | Updated user stories, non-functional requirements and UI requirements (wireframe) for the Iteration 1 demo |
 
 ## 2. Project Abstract
 
