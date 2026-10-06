@@ -1,22 +1,36 @@
 # Iteration 1
 
-## 2026-10-01
+## 2026-10-06
 
 * Bonjae Ku
     * ✅ Yesterday:
-    * 🔧 Today: Initial UI wireframe
+    * 🔧 Today: QuestionEngine UI wiring 및 working demo 구현 완료
     * ⚠️ Blockers:
 * Mingyu Lee
     * ✅ Yesterday:
-    * 🔧 Today: Finalize QuestionEngine algorithm 
+    * 🔧 Today: QuestionEngine 백엔드 구현 완료
+    * ⚠️ Blockers:
+
+## 2026-10-02
+
+* Mingyu Lee
+    * ✅ Yesterday:
+    * 🔧 Today: QuestionEngine 알고리즘 확정
     * ⚠️ Blockers:
 * Seungho Lee
     * ✅ Yesterday:
-    * 🔧 Today: Finalize QuestionEngine algorithm 
+    * 🔧 Today: QuestionEngine 알고리즘 확정
+    * ⚠️ Blockers:
+
+## 2026-10-01
+
+* Bonjae Ku
+    * ✅ Yesterday: 
+    * 🔧 Today: UI wireframe 초안 작성 완료
     * ⚠️ Blockers:
 * Shinseo Kim
-    * ✅ Yesterday: Initial codebase setup
-    * 🔧 Today: Menu db implementation
+    * ✅ Yesterday: 초기 백엔드 코드 (django) 셋업
+    * 🔧 Today: Menu db 구현 완료
     * ⚠️ Blockers:
 
 ## 2026-09-28
