@@ -6,6 +6,7 @@
 |:---:|:---:|---|
 | 1.0 | 2026-09-28 | Initial draft |
 | 1.1 | 2026-10-06 | Updated system architecture and added design details for the Iteration 1 demo |
+| 1.2 | 2026-10-07 | Added the MVP 2 LLM question engine (implemented, not yet connected to the REST API) |
 
 ## 2. System Design
 
@@ -28,7 +29,7 @@ flowchart LR
     subgraph Server["Django server (Python)"]
         API["recommend<br/>REST views + session store"]
         ENG["question_engines.decision_tree<br/>feature-based engine (MVP 1)"]
-        LLM["LLM question engine<br/>(MVP 2, planned)"]
+        LLM["question_engines.llm<br/>LLM engine (MVP 2)"]
         SVC["menus.services<br/>candidates + feature schema"]
         PIPE["menus commands<br/>fetch_menus, extract_features"]
         API --> ENG
@@ -45,7 +46,10 @@ flowchart LR
     PIPE --> DB
     PIPE -- "daily menu" --> SIK
     PIPE -- "feature tagging" --> GEM
+    LLM -- "questions and proposals" --> GEM
 ```
+
+The dashed arrow is planned: the LLM engine is implemented with the same session API as the MVP 1 engine, but the REST layer does not create LLM sessions yet.
 
 **Components**
 
@@ -56,10 +60,11 @@ flowchart LR
 | Android Repository and Network | `RecommendRepository` is the only class that calls Retrofit. It checks each reply before the screen uses it. `ApiService` declares the endpoints. |
 | `recommend` (server) | REST endpoints and the in-memory session store. One engine instance per session, guarded by a lock. |
 | `question_engines.decision_tree` (server) | The MVP 1 engine. Pure Python with no Django, HTTP or model-provider dependency. Chooses the next question or guess. |
+| `question_engines.llm` (server) | The MVP 2 engine. Same session API and step shapes as MVP 1. Asks Gemini for each question or proposal, given only the dish names and the answers so far, and handles LLM failures. |
 | `menus` (server) | Database models, the read API for engines (`menus.services`), and the commands that fetch the menu and tag dishes with features. |
 | SQLite | The day's menu, dishes and their features. |
 | Siksha API | Public source of SNU cafeteria menus. Read once per fetch. |
-| Gemini API | Tags each new dish with feature values. Used only by the tagging command, never during a session. |
+| Gemini API | Tags each new dish with feature values in the offline tagging command (MVP 1 needs no model call during a session). In MVP 2 it writes every question and proposal during the session. |
 
 **Data flow of one turn**
 
@@ -95,7 +100,7 @@ sequenceDiagram
 |---|---|---|
 | Server | Django 5.2 | Web framework, ORM, test runner |
 | Server | NumPy 2.x | Belief updates and planning in the question engine |
-| Server | langchain-google-genai 4.4.0, pydantic 2 | Structured feature extraction with Gemini |
+| Server | langchain-google-genai 4.4.0, pydantic 2 | Structured output from Gemini: feature extraction, and the questions and proposals of the MVP 2 engine |
 | Server | requests 2 | Fetching the menu from Siksha |
 | Server | python-dotenv 1 | Loading the API key and server settings from `.env` |
 | Android | Kotlin 2.0.21, Android Gradle Plugin 8.12 | Language and build |
@@ -112,7 +117,7 @@ sequenceDiagram
 - **The server owns the session; the app is a renderer.** Every endpoint returns the whole current session state, and the app redraws from it. The app keeps no copy of the engine's logic, so the two cannot disagree, and the LLM engine can later be plugged in without changing the screens.
 - **MVVM on Android.** The Activity only draws and forwards taps, the ViewModel owns state and coroutines, and the Repository owns the network. This keeps the session across rotation and lets each layer be replaced by a fake.
 - **Engine as a plain Python package.** The engine has no web or database dependency, so it can be benchmarked and demonstrated from the command line and wrapped by any server layer.
-- **Offline feature tagging.** The LLM tags dishes once, when the menu is fetched. A session needs no model call, which keeps a turn within the latency target and makes sessions reproducible.
+- **Offline feature tagging.** The LLM tags dishes once, when the menu is fetched. An MVP 1 session needs no model call, which keeps a turn within the latency target and makes sessions reproducible. MVP 2 calls the LLM on purpose, to compare it with this approach.
 - **Question text and answer labels come from the server.** The app shows them unchanged and draws one button per option it receives, so wording and the set of answers can change without an app release.
 - **The question limit is a server setting.** The engine itself has no limit; the server caps a session at 10 answers so the demo stays short while the engine's own stopping rule is tuned.
 
@@ -274,6 +279,32 @@ classDiagram
     class Planner {
         plan(belief, salience, asked, rejected) Action
     }
+    class LLMEngine {
+        start() step
+        next_step() step
+        answer(question_id, answer_id) step
+        feedback(guess_id, accepted) step
+        recommend_now() step
+        undo() step
+        snapshot() dict
+        from_snapshot(candidates, snapshot) LLMEngine
+        diagnostics() dict
+    }
+    class LLMEngineConfig {
+        max_questions
+        max_attempts
+    }
+    class GeminiSettings {
+        api_key
+        model
+        timeout_s
+        from_env() GeminiSettings
+    }
+    class EngineTurn {
+        action
+        question
+        food
+    }
     class menus_services {
         <<module>>
         get_candidates(date, meal)
@@ -288,6 +319,10 @@ classDiagram
     DecisionTreeEngine --> CandidateCatalog
     DecisionTreeEngine --> IntentModel
     DecisionTreeEngine --> Planner
+    RecommendSession ..> LLMEngine : planned
+    LLMEngine --> LLMEngineConfig
+    LLMEngine --> GeminiSettings
+    LLMEngine --> EngineTurn
 ```
 
 Android:
@@ -428,7 +463,15 @@ stateDiagram-v2
 
 The acceptance and answer probabilities above are modeling assumptions, not measurements, and will be calibrated with user data.
 
-**Question engine (MVP 2, planned).** An LLM chooses and phrases questions over the same candidate list and returns the same step types, so the server API and the app do not change.
+**Question engine (MVP 2).** An LLM (`gemini-3.5-flash-lite`) chooses and phrases every question and proposes the dish. It sees only dish names, never the features, and returns the same step types as MVP 1, so the server API and the app do not change.
+
+- **Input.** Each call sends a fixed system prompt and one message with the names of the dishes still available, the questions and answers so far, the dishes turned down and the number of questions left. The model keeps no conversation; every call carries the whole session (about 1,900 tokens for a lunch menu).
+- **Output.** Structured output with three fields: `action` (`ask` or `recommend`), `question`, and `food`, the most likely dish. `food` is an enum of the names still available, rebuilt for every call, so a proposal can never leave the menu or repeat a dish the user turned down.
+- **Checks in code.** An empty question or an exact repeat of an earlier question counts as invalid output. Dishes with the same display name are one choice. One remaining dish is proposed without a call, and at the question limit or on "Recommend now" the model is told it must propose.
+- **Turning a proposal down.** The dish leaves the list and every earlier answer is kept; the model continues with a question or another proposal.
+- **Undo and snapshots.** The session is the list of shown steps and the user's responses, so undo and restoring a snapshot never call the model again.
+- **Failures.** Each call times out after 10 s (Gemini's minimum) and is tried at most twice. If both attempts time out, fail or return invalid output, the session continues with the next unused fixed question, or a random remaining dish when no question may be asked. `diagnostics()` records latency, attempts and the failure reason of every call.
+- **Known limitation.** The prompt forbids revisiting an asked topic, but the model can still ask a question close in meaning to an earlier one. This needs more prompt engineering.
 
 #### 2.2.6 Implementation-level decisions
 
@@ -446,6 +489,7 @@ The acceptance and answer probabilities above are modeling assumptions, not meas
 | Feedback for a tap | The tapped button stays highlighted until its request ends; other buttons are disabled | The user can see which answer was sent while waiting. |
 | Dependency injection on the phone | The repository takes its `ApiService` as a constructor argument, and the Activity gets the repository from one `AppContainer` object | The server can be replaced by a fake without a DI framework. |
 | Configuration | Server: `METCHU_MAX_QUESTIONS` (default 10, 0 removes the limit) and `METCHU_MENU_DATE` (default: today in Seoul). App: server address in the untracked `local.properties`, defaulting to the emulator's host address | The shared snapshot has one date, so the demo needs a fixed date; each developer's server address differs. |
+| LLM engine settings | `GOOGLE_API_KEY` (required), `METCHU_LLM_MODEL` (default `gemini-3.5-flash-lite`) and `METCHU_LLM_TIMEOUT` (default and minimum 10 s) in the server's `.env` | Flash-Lite answered in about 1–2 s with natural questions, against 2–12 s for Flash, and has its own free-tier quota. A missing key fails when an LLM session is created, not in the middle of one. |
 | Transport security | Plain HTTP to a development server on the local network | Acceptable for the course demo; no personal data is sent. HTTPS is required before any public deployment. |
 
 ### 2.3 Design Patterns
