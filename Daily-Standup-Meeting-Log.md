@@ -7,6 +7,10 @@ Iteration 1 final wrap-up meetup.
 
 - Check the schedule for the second iteration.
 
+- We should create `iterate1` branch rather than `MVP` branch. Changing branch name is sufficient.
+
+- Let's schedule iteration 2 next Monday.
+
 ## 2026-10-06
 
 * Bonjae Ku
