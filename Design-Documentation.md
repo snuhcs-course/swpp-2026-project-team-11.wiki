@@ -212,7 +212,7 @@ stateDiagram-v2
 
 #### 2.2.5 Algorithms and AI models
 
-**Dish features (LLM, offline).** Each dish has 23 yes/no features covering taste, temperature, preparation, starch, protein, weight and cuisine. A value is the probability that someone who wants the dish answers "yes" to that feature's question (0 to 1, in steps of 0.1).
+**Dish features (LLM, offline).** Each dish has 23 likely features (0:no ~ 1:yes)  covering taste, temperature, preparation, starch, protein, weight and cuisine. A value is the probability that someone who wants the dish answers "yes" to that feature's question (0 to 1, in steps of 0.1).
 
 **Menu pipeline.**
 1. `fetch_menus` gets one day's menu from the Siksha API in one call, cleans the names, and stores `Restaurant`, `Food` and `MenuItem` rows.
