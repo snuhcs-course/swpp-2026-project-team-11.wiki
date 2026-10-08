@@ -1,5 +1,12 @@
 # Iteration 1
 
+## 2026-10-08
+Iteration 1 final wrap-up meetup.
+
+- Create AI Collaboration Report together and review wikis. 
+
+- Check the schedule for the second iteration.
+
 ## 2026-10-06
 
 * Bonjae Ku
