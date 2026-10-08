@@ -19,7 +19,7 @@ Metchu is a client-server system. The Android app shows the current step of a se
 flowchart LR
     App["Android app<br/>(Kotlin, MVVM)"] <-- "REST / JSON" --> API["Django server<br/>REST API + sessions"]
     API --> E1["MVP 1 engine<br/>feature-based"]
-    API -.-> E2["MVP 2 engine<br/>LLM"]
+    API --> E2["MVP 2 engine<br/>LLM"]
     API --> DB[("SQLite<br/>menu + features")]
     Pipe["Menu pipeline<br/>fetch_menus, extract_features"] --> DB
     Pipe --> Siksha["Siksha API"]
