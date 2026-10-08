@@ -27,8 +27,6 @@ flowchart LR
     E2 --> Gemini
 ```
 
-The dashed arrow is planned: the MVP 2 engine is implemented, but the REST API does not create LLM sessions yet.
-
 | Component | Responsibility |
 |---|---|
 | `MainActivity` | Draws the panel for the current step and forwards taps. |
