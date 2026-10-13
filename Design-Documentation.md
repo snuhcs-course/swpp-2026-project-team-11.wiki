@@ -210,29 +210,50 @@ stateDiagram-v2
 
 "Back" returns to the previous state from Question and Guess.
 
-#### 2.2.5 Algorithms and AI models
+## 3 Recomendation Engines
 
-**Dish features (LLM, offline).** Each dish has 23 likely features (0:no ~ 1:yes)  covering taste, temperature, preparation, starch, protein, weight and cuisine. A value is the probability that someone who wants the dish answers "yes" to that feature's question (0 to 1, in steps of 0.1).
+The power of adoptive questioning algorithm is easy to check: [Akinator](https://kr.akinator.com/). Akinator internally uses self-developed algorithm named **Limule**, an information-theoretic **ai algorithm**. It uses big data to calculate the best question to effectively branching the remaining possibilities. But the main algorithms is secured.
+
+Our main goal is to recommend a dish from the menu. We have two ways to implement the recommendation engine.
+
+### 3.1 Decision tree engine.
+
+It's similar to Akinator's Limule algorithm. It keeps a probability distribution over the remaining dishes and asks the question with the highest expected information gain. It is implemented in `question_engines.decision_tree` and has no external dependencies. This documentations is about the MV1 engine, and there's more to come in the next iteration.
+
+#### 3.1.1 MVP 1 Decision tree engine.
+
+**Dish features (LLM, offline).** Each dish has 23 likely features (0:no ~ 1:yes). A value is the probability that someone who wants the dish answers "yes" to that feature's question. So, each represents **a conditional probability** of a user liking the dish given that they like the feature. Defined as
+
+$$
+\text{DB}(\text{dish}, \text{feature}) = P(\text{user likes dish} \mid \text{user likes feature})
+$$
+
+This 23 features coverings taste, temperature, preparation, starch, protein, weight and cuisine.
 
 **Menu pipeline.**
 1. `fetch_menus` gets one day's menu from the Siksha API in one call, cleans the names, and stores `Restaurant`, `Food` and `MenuItem` rows.
 2. `extract_features` tags new dishes with `gemini-3.5-flash`, 25 per call, using structured output: whether it is a meal, a short display name, a food group and the 23 values. The feature list is versioned (`v1`).
 3. A snapshot of 2026-09-29 (238 dishes) is checked in, so development needs no API key.
 
-**MVP 1 engine.**
 - Keeps a probability distribution over "this exact dish" and "anything in this food group" intents, and updates it with Bayes' rule after each answer, treating the answer as a noisy reading of the feature value.
 - Asks the unused question with the highest expected information gain (`greedy` policy).
 - Proposes when the best proposal's predicted acceptance reaches 0.65, when no question gains more than 0.001 bits, or at the 10-answer limit.
 - A dish that is turned down is not proposed again. Undo replays the recorded events.
 - The answer and acceptance probabilities are modeling assumptions, to be calibrated with user data.
 
-**MVP 2 engine.**
-- `gemini-3.5-flash-lite` sees only the remaining dish names and the questions and answers so far, and returns `ask` or `recommend` with structured output. The proposed dish is an enum of the remaining names, so it can never leave the menu.
+### 3.2 LLM engine.
+
+#### 3.2.1 MVP 1 LLM engine.
+
+The key concepts is to exploit the LLM's ability to understand user's intent. The engine is implemented in `question_engines.llm` and uses the Gemini API.
+
+Heres' how it works:
+- We uses `gemini-3.5-flash-lite` models for MVP2, but it can change eisily. The model only sees remaining dish names and the questions and answers so far, and returns `ask` or `recommend` with structured output. The proposed dish is an enum of the remaining names, so it can never leave the menu.
 - Each call carries the whole session (about 1,900 tokens for lunch), so undo and snapshots need no model call.
 - Calls time out after 10 s and are tried at most twice. On failure the session continues with a fixed question, or a random remaining dish.
 - Known limitation: the model can still ask a question close in meaning to an earlier one.
 
-#### 2.2.6 Implementation-level decisions
+#### 4 Implementation-level decisions
 
 | Decision | Choice | Why |
 |---|---|---|
@@ -244,6 +265,6 @@ stateDiagram-v2
 | Configuration | Server `.env`: `GOOGLE_API_KEY`, `METCHU_MAX_QUESTIONS` (10), `METCHU_MENU_DATE`, `METCHU_LLM_MODEL`, `METCHU_LLM_TIMEOUT`. App: server address in `local.properties` | The demo snapshot has one fixed date, and each developer's server address differs. |
 | Transport | Plain HTTP on the local network | Enough for the course demo. HTTPS is required before any public release. |
 
-### 2.3 Design Patterns
+### 5 Design Patterns
 
 *(To be added in Iteration 5)*
