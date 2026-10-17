@@ -8,20 +8,22 @@
 | 1.1 | 2026-10-06 | Updated system architecture and added design details for the Iteration 1 demo |
 | 1.2 | 2026-10-07 | Added the MVP 2 LLM question engine (implemented, not yet connected to the REST API) |
 | 1.3 | 2026-10-07 | Simplified the diagrams and condensed the design details |
+| 1.4 | 2026-10-17 | Menu preprocessing, the shared Supabase database and the daily pipeline run |
 
 ## 2. System Design
 
 ### 2.1 System Architecture
 
-Metchu is a client-server system. The Android app shows the current step of a session and sends the user's taps. The Django server owns the session and runs the question engine over the day's cafeteria menu, which a separate pipeline fetches and tags in advance.
+Metchu is a client-server system. The Android app shows the current step of a session and sends the user's taps. The Django server owns the session and runs the question engine over the day's cafeteria menu, which a daily pipeline fetches, preprocesses and tags in advance into a shared database.
 
 ```mermaid
 flowchart LR
     App["Android app<br/>(Kotlin, MVVM)"] <-- "REST / JSON" --> API["Django server<br/>REST API + sessions"]
     API --> E1["MVP 1 engine<br/>feature-based"]
     API --> E2["MVP 2 engine<br/>LLM"]
-    API --> DB[("SQLite<br/>menu + features")]
-    Pipe["Menu pipeline<br/>fetch_menus, extract_features"] --> DB
+    API --> DB[("Supabase Postgres<br/>menu + features")]
+    Cron["GitHub Actions<br/>daily 07:00 KST"] --> Pipe["Menu pipeline<br/>run_daily_pipeline"]
+    Pipe --> DB
     Pipe --> Siksha["Siksha API"]
     Pipe --> Gemini["Gemini API"]
     E2 --> Gemini
@@ -35,13 +37,13 @@ flowchart LR
 | `recommend` | REST endpoints and the in-memory session store. |
 | `question_engines.decision_tree` | MVP 1 engine. Plain Python, no Django or LLM dependency. |
 | `question_engines.llm` | MVP 2 engine. Same session methods as MVP 1; asks Gemini for every step. |
-| `menus` | Database models, the read API for engines (`menus.services`), and the menu pipeline commands. |
+| `menus` | Database models, the read API for engines (`menus.services`), and the daily menu pipeline: fetch, preprocess, tag. |
 
 **External libraries**
 
 | Area | Libraries |
 |---|---|
-| Server | Django 5.2, NumPy 2, langchain-google-genai 4.4 + pydantic 2 (Gemini structured output), requests, python-dotenv |
+| Server | Django 5.2, NumPy 2, langchain-google-genai 4.4 + pydantic 2 (Gemini structured output), requests, python-dotenv, dj-database-url + psycopg 3 (Postgres) |
 | Android | Kotlin 2.0.21, AGP 8.12, AndroidX Lifecycle 2.6 (ViewModel, LiveData), coroutines, Retrofit 2.9 + Gson + OkHttp, Material Components |
 | Android tests | JUnit 4, kotlinx-coroutines-test, OkHttp MockWebServer, Espresso |
 
@@ -53,6 +55,7 @@ flowchart LR
 - **MVVM on Android.** State survives rotation, and each layer can be replaced by a fake in tests.
 - **Engines are plain Python packages.** They can be benchmarked from the command line and wrapped by any server layer.
 - **Offline feature tagging.** Dishes are tagged once when the menu is fetched, so an MVP 1 session needs no model call.
+- **One shared database.** Every developer's server and the daily job use one Supabase Postgres (`DATABASE_URL`); without it the server falls back to local SQLite, and tests always use SQLite.
 - **The server provides the wording and the limit.** Question text, answer labels and the question limit (10) come from the server, so they change without an app release.
 
 **One turn**
@@ -137,10 +140,16 @@ erDiagram
         string meal
         int price
     }
+    MENU_LINE {
+        string key UK
+        bool is_meal
+        json dishes
+    }
 ```
 
 - `Food` is the unit that gets recommended: one row per distinct dish, tagged once and reused across days and cafeterias.
-- `MenuItem` is one dish at one cafeteria for one meal on one day.
+- `MenuItem` is one dish at one cafeteria for one meal on one day. A combo line ("돈가스 카레우동") has one row per dish, so each dish lists that cafeteria and the combo price.
+- `MenuLine` caches which dishes a distinct menu line stands for, so a line is resolved only once.
 - Engines read through `menus.services.get_candidates(date, meal)` and `get_feature_schema()`.
 - Sessions are kept in server memory, not in the database.
 
@@ -230,10 +239,11 @@ $$
 
 This 23 features coverings taste, temperature, preparation, starch, protein, weight and cuisine.
 
-**Menu pipeline.**
-1. `fetch_menus` gets one day's menu from the Siksha API in one call, cleans the names, and stores `Restaurant`, `Food` and `MenuItem` rows.
+**Menu pipeline** (`run_daily_pipeline`, run daily by GitHub Actions).
+1. `fetch_menus` gets one day's menu from Siksha and resolves each line into dishes: combos are split (돈가스 카레우동 → 돈까스, 카레우동), duplicates merged (즉석 마라탕 → 마라탕), non-meals dropped. The first source that knows a line wins: human overrides → a reviewed catalog of fixed menus (about half of a weekday's lines) → the `MenuLine` cache → Gemini, for new lines only.
 2. `extract_features` tags new dishes with `gemini-3.5-flash`, 25 per call, using structured output: whether it is a meal, a short display name, a food group and the 23 values. The feature list is versioned (`v1`).
-3. A snapshot of 2026-09-29 (238 dishes) is checked in, so development needs no API key.
+3. A run fails visibly when Gemini leaves lines or dishes unresolved, and writes a review CSV for a person to check.
+4. A snapshot of 2026-09-29 (238 dishes) is checked in, so development needs no API key.
 
 - Keeps a probability distribution over "this exact dish" and "anything in this food group" intents, and updates it with Bayes' rule after each answer, treating the answer as a noisy reading of the feature value.
 - Asks the unused question with the highest expected information gain (`greedy` policy).
@@ -261,8 +271,10 @@ Heres' how it works:
 | Concurrency | One lock per session | Engines are not safe to change from two requests at once. |
 | Stale requests | Each request names the step it answers; a mismatch returns 409 with the current state | A double tap cannot answer the next question by accident. |
 | Menu changes | Candidates are read once when a session starts | A menu refresh does not disturb running sessions. |
+| Database | Supabase Postgres through the Session pooler (IPv4, SSL); local SQLite without `DATABASE_URL`; tests always on SQLite | One menu for every server and the daily job; tests never touch shared data. |
+| Menu preprocessing | Rules and a reviewed fixed-menu catalog first; Gemini only for unseen lines; answers cached | The same line gets the same answer everywhere, and a day costs about 2 Gemini calls. |
 | Requests from the app | One at a time; replies are checked before use; "Try again" repeats the failed request | Keeps the screen and the server in step. |
-| Configuration | Server `.env`: `GOOGLE_API_KEY`, `METCHU_MAX_QUESTIONS` (10), `METCHU_MENU_DATE`, `METCHU_LLM_MODEL`, `METCHU_LLM_TIMEOUT`. App: server address in `local.properties` | The demo snapshot has one fixed date, and each developer's server address differs. |
+| Configuration | Server `.env`: `GOOGLE_API_KEY`, `DATABASE_URL`, `METCHU_MAX_QUESTIONS` (10), `METCHU_MENU_DATE`, `METCHU_LLM_MODEL`, `METCHU_LLM_TIMEOUT`. App: server address in `local.properties` | The demo snapshot has one fixed date, and each developer's server address differs. |
 | Transport | Plain HTTP on the local network | Enough for the course demo. HTTPS is required before any public release. |
 
 ### 5 Design Patterns
