@@ -94,38 +94,22 @@ Every call returns the whole session state. Its `step` is a `question`, a `guess
 erDiagram
     RESTAURANT ||--o{ MENU_ITEM : serves
     FOOD ||--o{ MENU_ITEM : "served as"
-    RESTAURANT {
-        string code UK
-        string name
-    }
     FOOD {
-        string name "unique with is_set"
+        string name
         bool is_set
-        string display_name
-        bool is_food
-        string food_group
-        json features "means"
-        json feature_std "v2 only"
-        string feature_version
-        string extraction_model
+        json features
+        json feature_std
     }
     MENU_ITEM {
         date date
         string meal
         int price
     }
-    MENU_LINE {
-        string key UK
-        bool is_meal
-        json dishes
-    }
 ```
 
-- `Food` is the unit that gets recommended: one row per distinct dish, tagged once and reused across days and cafeterias. Since v2 a dish served alone and the same dish from a combo line are two rows (`is_set`); the set row's name ends in "(세트)". Both share the same measured features.
-- `MenuItem` is one dish at one cafeteria for one meal on one day. A combo line ("돈가스 카레우동") has one row per dish, so each dish lists that cafeteria and the combo price.
-- `MenuLine` caches which dishes a distinct menu line stands for, so a line is resolved only once.
-- Engines read through `menus.services.get_catalog(date, meal)`, which returns the candidates and the feature schema of one version together: v2 when every candidate has v2, otherwise v1.
-- Sessions are kept in server memory, not in the database.
+- `Food`: one row per distinct dish, tagged once and reused across days. A dish from a combo line is a separate set row, shown with "(세트)".
+- `MenuItem`: one dish at one cafeteria for one meal on one day.
+- `MenuLine` (not shown) caches the dishes each menu line was resolved into. Sessions live in server memory, not in the database.
 
 #### 2.2.3 Class structure
 
