@@ -139,7 +139,66 @@ From the two exported sessions. Links and pasted content are left out in square 
 
 ## Mingyu Lee (Codex)
 
-_(to be filled)_
+From the exported Codex session (prompts from 10-19 to 10-23). Links, a pasted server-access email and account names are left out in square brackets.
+
+1. [10-19, PRs #10 and #11] "There have been a lot of changes. Pull the latest MVP branch and check the two PRs as well."
+2. [10-19, midterm slides] "Can you access this? [link to the slides] It is the "Metchu! Team 11 Midterm Presentation (draft)" slide deck in the shared drive for my [email] account."
+3. [10-19, midterm slides] "You need editing access."
+4. [10-19, midterm slides]
+   ```text
+   Update slides 6, 7, 8, and 9 to reflect the latest state, including the current PRs. **Technical Depth (1/2): Question Engine, Technical Depth (1/2): Question Engine, Technical Depth (2/2): Feature Extraction, Technical Depth (2/2): Feature Extraction. Check the comments our teammates left there as well.**
+   ```
+5. [10-21, midterm slides] "What does "Feature collisions (Δ ≤ 0.05) → targeted human ratings" mean in our presentation?"
+6. [10-21] "Pull the latest changes."
+7. [10-21, DT engine] "What is the stopping condition for our decision tree right now?"
+8. [10-21, DT engine] "What is EVSI?"
+9. [10-21, DT engine] "Then how exactly is utility defined and calculated in our code? Explain it using actual food examples."
+10. [10-21, DT engine] "Why are you making the explanation so complicated? So a higher value means a higher score based on the answers received so far, right?"
+11. [10-21, DT engine] "What is that formula?"
+12. [10-21, DT engine] "So it is just a dot product."
+13. [10-21, set menus] "How are we handling cases with two menu items, such as pork cutlet and curry udon, right now?"
+14. [10-21, set menus] "Are you saying that we currently split the two items and show only one of pork cutlet or curry udon when recommending?"
+15. [10-21, feature research] "How can we reduce LLM calls right now?"
+16. [10-21, feature research] "[link to food2vec on Devpost] Research food2vec."
+17. [10-21, feature research] "Menu item → recipe → vector. Could we apply this to our project, which uses Korean dishes and Korean menu titles? Think about our goal. Do not get caught up in methods and technology. The goal is to recommend food the user wants to eat using only a few questions."
+18. [10-21, feature research] "But are we going to use food embeddings or not? If we do, could we work backward mathematically in the embedding space to generate questions? Keep multiple approaches open and think it through."
+19. [10-21, feature research] "We need to get it right with as few questions as possible."
+20. [10-21, feature research] "Forget what we have done so far. Let us scrap it all and think about it from the beginning."
+21. [10-21, feature research] "How would you solve this problem?"
+22. [10-21, feature research] "How are you going to build the food embeddings?"
+23. [10-21, feature research] "How exactly would you create embeddings from the dish, main ingredients, cooking method and texture, taste, and serving format?"
+24. [10-21, feature research] "Can you test it quickly? Do not install it on my Mac."
+25. [10-22, feature research] "What do you think the problem is?"
+26. [10-22, feature research] "Then how will you build that preference model? Connect it to the embeddings and quickly test whether it actually solves the problem. Do not install it on my Mac."
+27. [10-22, GPU server] "[pasted: an email with GPU server access details] Connect here and check GPU usage."
+28. [10-22, GPU server] "We are using the GPUs for several projects right now. How are the folders organized?"
+29. [10-22, feature research] "Good. Then create a separate folder inside metchu-feature-lab and do the research there. Now that we have four GPUs, we should be able to test with fewer constraints."
+30. [10-22, feature research] "Show me all 20 conditions. We need to know where and why it failed."
+31. [10-22, feature research] "Then try describing the foods in very, very fine detail. Change the scoring method too. For example, cover different recipe variants, typical serving sizes, and taste, including differences between recipes or variants. What else should we investigate? Then we would extract features from that information."
+32. [10-22, feature research] "Continue."
+33. [10-22, feature research] "If we include the ingredients and recipe, we can infer properties such as whether it is spicy from the ingredient proportions."
+34. [10-22, feature research] "Try that and validate it."
+35. [10-22, feature research] "Do not overdo the testing. Getting useful results right now matters most. Do not waste time."
+36. [10-23, feature research] "What do you mean by matching? Whether you use gochujang or chili powder, spicy is spicy. Extracting features is the whole point for us."
+37. [10-23, feature research] "That is what I am asking you to try."
+38. [10-23, feature research] "Why do the values have so little flexibility? They are only 0, 0.5, and 1. Sigh..."
+39. [10-23, feature research, on a quoted line of the agent's reply: "다만 비빔국수의 온도처럼 의미상 오류는 아직 남아 있어."] "Why do you think errors like that happen?"
+40. [10-23, feature research] "No, you should explain the recipe in sequence, break it into appropriate stages, infer the state of the dish and its ingredients at each stage, and then think about what the finished dish will be like. Consider the intended character of the dish too."
+41. [10-23, feature research] "Could curry be considered somewhat soupy too...?"
+42. [10-23, feature research] "Since we record the mean and standard deviation anyway, cases like curry should naturally be handled too."
+43. [10-23, feature research] "Explain the current feature extraction process."
+44. [10-23, feature research] "You could use common sense to think about how much the dish itself varies and then estimate its standard deviation."
+45. [10-23, feature research] "Think about what my goal is. Stop getting stuck on tiny details and use your judgment to carry out the research."
+46. [10-23, feature research] "Should we not first make sure the features are extracted well? If we blindly optimize only the number of questions, we will end up reducing that number without caring about accuracy."
+47. [10-23, feature research] "And why is it violating the constraints? Is that a limitation of the model?"
+48. [10-23, feature research] "Then try Gemini."
+49. [10-23, feature research] "dd"
+50. [10-23, feature research] "No, that level of usage is fine. Show me the results of the run in a table."
+51. [10-23, feature research] "That looks decent. Assuming we process 500 foods, calculate in advance whether the free model can handle the token requirements."
+52. [10-23, feature research] "Why can you not check AI Studio? Open the in-app browser and I will log in."
+53. [10-23, feature research] "Sigh... I told you not to use the [other] account."
+54. [10-23, feature research] "I am telling you, it is the [email] account."
+55. [10-23, local test app] "Start a localhost app so I can test the algorithm using this improved database."
 
 ## Seungho Lee (Claude Code)
 
