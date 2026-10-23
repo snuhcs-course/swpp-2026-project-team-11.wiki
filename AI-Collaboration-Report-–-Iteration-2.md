@@ -1,6 +1,5 @@
 # AI Collaboration Report – Iteration 2 (2026-10-09 ~ 2026-10-23)
 
-- **Written by:** Bonjae Ku
 - **Contributors:** Bonjae Ku, Shinseo Kim, Mingyu Lee, Seungho Lee
 - **Tools:** Claude Code (Opus 5.5) for Bonjae, Shinseo and Seungho; OpenAI Codex for Mingyu. Inside the product: Gemini 3.5 Flash-Lite through OpenRouter (LLM engine), Gemini 3.5 Flash or `gpt-6-luna` (menu pipeline), `gpt-6-luna` and Claude Haiku 5.5 (simulated users in the benchmarks).
 
