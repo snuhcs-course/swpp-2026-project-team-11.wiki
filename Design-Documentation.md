@@ -53,14 +53,12 @@ flowchart LR
 
 **Architectural decisions**
 
-- **Client-server.** The menu changes daily, both engines share the same data and logs, and the LLM key stays on the server.
+- **Client-server.** The menu changes daily, both engines share the same data, and API keys stay on the server.
 - **REST, not WebSocket.** Each answer is one request and one reply.
 - **MVVM on Android.** State survives rotation, and each layer can be replaced by a fake in tests.
-- **Offline feature tagging.** Dishes are tagged once when the menu is fetched, so an MVP 1 session needs no model call.
-- **LLM engine through OpenRouter.** One key reaches many models, each call reports its cost, and the model is a setting (`METCHU_LLM_MODEL`).
-- **One model setting for the menu pipeline.** `METCHU_MENU_MODEL` (`google:…` or `openai:…`) picks the model for both preprocessing and tagging, so a Gemini rate limit does not stop the daily run.
-- **One shared database.** Every developer's server and the daily job use one Supabase Postgres (`DATABASE_URL`); without it the server falls back to local SQLite, and tests always use SQLite.
-- **The server provides the wording and the limit.** Question text, answer labels and the optional question limit come from the server, so they change without an app release.
+- **Menu prepared offline.** A daily job fetches, splits and tags the menu before any session, so a session only reads ready data and the decision tree needs no model call.
+- **LLMs behind one setting each.** The LLM engine reaches models through OpenRouter and the menu pipeline through Gemini or OpenAI, so a model can be swapped without code changes.
+- **One shared database.** Every developer's server and the daily job use the same Supabase Postgres.
 
 **One turn**
 
@@ -82,49 +80,13 @@ sequenceDiagram
 
 #### 2.2.1 REST API
 
-Base path `/api/`, JSON bodies.
-
-| Method and path | Body | Effect |
-|---|---|---|
-| `POST /sessions/` | `{"date"?, "meal"?, "engine"?}` | Start a session (201). `meal` is `BR`, `LU` or `DN`, or omitted for the whole day; `date` defaults to the server's menu date; `engine` is `decision_tree` (default) or `llm`. |
-| `GET /sessions/{id}/` | | Current state. |
-| `POST /sessions/{id}/answer/` | `{"question_id", "answer_id"}` | Answer the current question. |
-| `POST /sessions/{id}/feedback/` | `{"guess_id", "accepted"}` | Accept or turn down the current guess. |
-| `POST /sessions/{id}/recommend-now/` | | Propose a dish immediately. |
-| `POST /sessions/{id}/undo/` | | Go back one step. |
-| `GET /health/` | | `{"status": "ok"}`, to check a tunnel address. |
-
-Every successful call returns the session state:
-
-```json
-{
-  "session_id": "b3e73addc47a4a54b6cb08e1d575f770",
-  "engine": "decision_tree",
-  "date": "2026-09-29",
-  "meal": "LU",
-  "candidate_count": 193,
-  "max_questions": null,
-  "can_undo": false,
-  "step": { "type": "question", "question_count": 0, "...": "..." }
-}
-```
-
-| `step.type` | Main fields |
+| Endpoint | Purpose |
 |---|---|
-| `question` | `question_id`, `text`, `options[{id, label}]`. Options: `yes`, `probably_yes`, `any`, `probably_no`, `no`, `unknown`. |
-| `guess` | `guess_id`, `text`, `target_kind` (`food` or `group`), `food` (dish with `offers[{restaurant, meal, price}]`), `group`? |
-| `recommendation` | The accepted `food`. Ends the session. |
-| `unavailable` | `reason`: `empty_candidates` or `candidates_exhausted`. |
+| `POST /api/sessions/` | Start a session for a date, meal and engine |
+| `GET /api/sessions/{id}/` | Current state |
+| `POST /api/sessions/{id}/answer/`, `feedback/`, `recommend-now/`, `undo/` | Answer a question, accept or turn down a guess, ask for a dish now, go back |
 
-Errors are `{"error": {"code", "message"}}`:
-
-| Status | `code` | App behavior |
-|:---:|---|---|
-| 400 | `invalid_request` | Error banner with "Try again" |
-| 404 | `session_not_found` | Back to Start with a message |
-| 409 | `stale_step` (body also carries `state`) | Redraw from `state`, no error shown |
-| 503 | `engine_unavailable` (LLM chosen, no key on the server) | Error banner without "Try again" |
-| 530 | (Cloudflare: nothing behind the tunnel) | "Could not reach the server" banner |
+Every call returns the whole session state. Its `step` is a `question`, a `guess`, a `recommendation` or `unavailable`, and the app draws one panel for it. An error returns a code the app maps to a message (for example `session_not_found` or `engine_unavailable`).
 
 #### 2.2.2 Database schema
 
@@ -169,33 +131,40 @@ erDiagram
 
 ```mermaid
 classDiagram
-    class views {
-        <<module>>
-    }
+    direction LR
     class RecommendSession {
         session_id
         public_state()
     }
+    class QuestionEngine {
+        <<interface>>
+        start()
+        answer()
+        feedback()
+        recommend_now()
+        undo()
+        snapshot()
+    }
     class DecisionTreeEngine
     class LLMEngine
-    class menus_services {
+    class MenuServices {
         <<module>>
         get_catalog(date, meal)
     }
-    views --> RecommendSession
-    RecommendSession --> DecisionTreeEngine
-    RecommendSession --> LLMEngine
-    RecommendSession --> menus_services
-    note for DecisionTreeEngine "Both engines expose the same methods:\nstart, answer, feedback, recommend_now, undo,\nsnapshot, from_snapshot, diagnostics"
+    RecommendSession --> QuestionEngine
+    RecommendSession --> MenuServices
+    QuestionEngine <|.. DecisionTreeEngine
+    QuestionEngine <|.. LLMEngine
 ```
 
 ```mermaid
 classDiagram
+    direction LR
     class MainActivity
     class RecommendViewModel {
-        session LiveData
-        loading LiveData
-        error LiveData
+        session
+        loading
+        error
     }
     class RecommendRepository
     class ApiService {
@@ -206,29 +175,23 @@ classDiagram
     RecommendRepository --> ApiService
 ```
 
-- Inside the engines, `DecisionTreeEngine` uses `CandidateCatalog`, `IntentModel` and a planner (`PreferencePlanner` by default, `Planner` for the reference policies), and `LLMEngine` uses `LLMSettings`.
-- On Android, `AppContainer` provides the repository, and `SessionState` mirrors the server's JSON field for field.
+- `QuestionEngine` is the shared method set both engines implement; there is no common base class in code.
+- `MenuServices` is the `menus.services` module.
 
 #### 2.2.4 Session state machine
 
-The step type is the state; the app shows one panel per state.
-
 ```mermaid
 stateDiagram-v2
-    [*] --> Start
-    Start --> Question : Start, menu has dishes
-    Start --> Unavailable : Start, no menu
+    direction LR
+    [*] --> Question : Start
     Question --> Question : answer
-    Question --> Guess : engine ready, limit reached, or "Just recommend"
+    Question --> Guess : engine is ready
+    Guess --> Question : No
     Guess --> Recommendation : Yes
-    Guess --> Question : No, more to ask
-    Guess --> Guess : No, next proposal
-    Guess --> Unavailable : No, nothing left
-    Recommendation --> Start : Start over
-    Unavailable --> Start : Start over
+    Recommendation --> [*]
 ```
 
-"Back" returns to the previous state from Question and Guess.
+A session is `unavailable` when the menu is empty or every dish was turned down. "Back" undoes the last step.
 
 ## 3. Menu Data and Question Engines
 
