@@ -134,6 +134,7 @@ The wireframe is from v1.1. Changes since then:
 - **Start (1)** has a second choice, "Who asks the questions?": Decision tree (default) or LLM, with one line explaining each.
 - **The header line** of screens 2–6 also names the engine: DATE · MEAL · N DISHES · ENGINE.
 - **Question (2)** shows "Question 3" with no limit, or "Question 3 of up to N" when the server sets a limit.
+- The UI is planned to drastically change in iteration 3, so we leave the wireframe image as it is.
 
 [[images/wireframe-mvp1.png]]
 
@@ -161,7 +162,7 @@ On every screen, while a request is running the tapped button stays highlighted,
 | 2 | 1 Start | Tap "Start" | 6 Nothing to recommend | There is no menu for that day and meal |
 | 3 | 2 Question | Tap an answer | 2 Question (next question) | More narrowing is needed |
 | 4 | 2 Question | Tap an answer | 3 Guess: one dish | Another question is not worth asking, or the server's limit is reached |
-| 5 | 2 Question | Tap an answer | 4 Guess: a kind of dish | One kind of dish is likely enough (reference policies only) |
+| 5 | 2 Question | Tap an answer | 4 Guess: a kind of dish | One kind of dish is likely enough |
 | 6 | 2 Question | Tap "Just recommend something" | 3 Guess: one dish | Always |
 | 7 | 3 or 4 Guess | Tap "Yes" | 5 Recommendation | Always. From 4, the example dish is recommended |
 | 8 | 3 or 4 Guess | Tap "No, something else" | 2 Question, or another guess (3 or 4) | Dishes remain. At the server's limit it is always another guess |
