@@ -52,7 +52,9 @@ All prompts, quoted verbatim, are on [[AI Collaboration Report – Iteration 2 �
 
 - The fixed-menu catalog is corrected by people only, never regenerated (`AGENTS.md`): a model cannot be trusted with lines a person already reviewed.
 - **Shinseo:** No code edited by hand; Supabase and `.env` were set up by hand (account and password).
-- _(Each member: code edited by hand, with the marker comment near it.)_
+- **Mingyu:** No code edited by hand in the exported session (10/19–10/23).
+- **Seungho:** No code edited by hand; he chose the branch name and the PR target.
+- **Bonjae:** No code edited by hand in the sessions; he pushed and opened the PRs himself after checking them, and tested the tunnel on an emulator by hand, which found the SIGHUP bug.
 
 ## 📌 Takeaway for Iteration 3
 
