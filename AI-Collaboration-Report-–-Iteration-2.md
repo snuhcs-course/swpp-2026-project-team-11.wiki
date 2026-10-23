@@ -7,7 +7,7 @@
 
 | Member | Task | Evidence | Tool |
 |---|---|---|---|
-| Shinseo Kim | P7/P8 menu preprocessing, Supabase, daily workflow; PR reviews | [PR #5](https://github.com/snuhcs-course/swpp-2026-project-team-11/pull/5); review comments on #6, #10–#12 | Claude Code |
+| Shinseo Kim | P7/P8 menu preprocessing, Supabase, daily workflow; PR reviews | [PR #5](https://github.com/snuhcs-course/swpp-2026-project-team-11/pull/5); reviews of #6, #10–#12 | Claude Code |
 | Mingyu Lee | P11 v2 features (mean/std), preference policy | [PR #10](https://github.com/snuhcs-course/swpp-2026-project-team-11/pull/10), [#11](https://github.com/snuhcs-course/swpp-2026-project-team-11/pull/11) | Codex |
 | Seungho Lee | P3 OpenRouter, P4 fewer repeated questions | [PR #6](https://github.com/snuhcs-course/swpp-2026-project-team-11/pull/6) | Claude Code |
 | Bonjae Ku | A1 pytest, A2 tunnel, A3 `AGENTS.md`, A4 menu model, P12 feature benchmark, P16/P17 engine benchmark | PRs [#7](https://github.com/snuhcs-course/swpp-2026-project-team-11/pull/7), [#8](https://github.com/snuhcs-course/swpp-2026-project-team-11/pull/8), [#9](https://github.com/snuhcs-course/swpp-2026-project-team-11/pull/9), [#12](https://github.com/snuhcs-course/swpp-2026-project-team-11/pull/12), [#13](https://github.com/snuhcs-course/swpp-2026-project-team-11/pull/13), [#14](https://github.com/snuhcs-course/swpp-2026-project-team-11/pull/14) | Claude Code |
@@ -26,14 +26,14 @@ All prompts, quoted verbatim, are on [[AI Collaboration Report – Iteration 2 �
 ## 3. ✅ What AI Did Well
 
 - **Team setup (Bonjae):** `AGENTS.md` (PR #8) put the team's contracts, test rules and "ask before" list in one file read by both Claude Code and Codex. Later PRs (#10–#14), from both tools, use the commit format and separate test commits.
-- **Shinseo:** Derived merge rules from 582 real menu names (`normalize.dish_key`) and built the fixed-menu catalog: 205 of 211 lines accepted by a person. In review, it found that #11 would serve almost no dishes on a new day if one dish failed extraction; its suggested rule was adopted (`5737505`).
+- **Shinseo:** Built a fixed-menu catalog that a person accepted for 205 of 211 lines. In review, caught a rule in #11 that emptied a new day's menu after one failed extraction (fixed in `5737505`).
 - **Mingyu:** Reproduced a recorded 15-question session as a regression test before changing the policy; the new policy proposes the same dish after 7 answers (PR #11).
 - **Seungho:** Built a simulated-user benchmark first, so the repeat fix was measured: repeated questions went from 8/194 to 3/185 (PR #6). The whole investigation cost $1.90.
 - **Bonjae:** The engine benchmark (PR #14) ran 600 sessions with 0 errors; the tunnel (PR #9) was checked end to end on an emulator over campus Wi-Fi.
 
 ## 4. ⚠️ Hallucinations / Errors
 
-- **Shinseo:** The first real preprocessing run merged flavor variants (양념치킨, 후라이드치킨 → 치킨) and split toppings into dishes (새우튀김). Caught on real data; prompt fixed in `d253cb8`.
+- **Shinseo:** The first real run merged flavor variants (양념치킨 → 치킨) and split toppings into dishes; prompt fixed in `d253cb8`.
 - **Mingyu:** A Windows-only test sent `SIGTERM` to the test process itself and killed pytest; changed to `signal.raise_signal` (PR #10).
 - **Seungho:** _(to be filled by Seungho)_
 - **Bonjae:**
@@ -44,17 +44,17 @@ All prompts, quoted verbatim, are on [[AI Collaboration Report – Iteration 2 �
 ## 5. 🔁 Prompt Revisions (full text in the log)
 
 - **Bonjae:** The first benchmark report averaged over all situations. The revised prompt asked for every number per situation, because "find the served dish" and "find a substitute" measure different things. The report and every table were rebuilt that way (PR #14).
-- **Shinseo:** The first P7 plan sent every new menu line to Gemini daily. The revised prompt asked to find lines that never change over several days and fix their rules first, so on 10/13 only 39 of 206 lines went to Gemini (PR #5).
+- **Shinseo:** Asking for fixed rules for menus that never change, instead of sending every line to Gemini, cut a day's Gemini lines to 39 of 206 (PR #5).
 - **Mingyu, Seungho:** _(to be filled)_
 
 ## 6. ✋ Manual Fixes and Why
 
 - The fixed-menu catalog is corrected by people only, never regenerated (`AGENTS.md`): a model cannot be trusted with lines a person already reviewed.
-- **Shinseo:** No code was edited by hand; the Supabase project and `.env` were set up by hand, since they need the account and its password.
+- **Shinseo:** No code edited by hand; Supabase and `.env` were set up by hand (account and password).
 - _(Each member: code edited by hand, with the marker comment near it.)_
 
 ## 📌 Takeaway for Iteration 3
 
 - Write the evaluation thresholds before running a benchmark, and commit them first.
 - Check user-facing text when a setting is renamed; add a test that names the right key.
-- Check a session export against your own keys: the exporter missed a Gemini key and our student IDs. Add them with `--redact-term`.
+- The session exporter missed a Gemini key and our student IDs; add them with `--redact-term`.
