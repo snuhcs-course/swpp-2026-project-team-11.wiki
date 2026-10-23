@@ -51,7 +51,6 @@ US-1 to US-4 and US-7 to US-11 are implemented. US-5 and US-6 are planned. Itera
 As a hungry student, I want to start a recommendation with one tap, so that I can decide without any setup.
 - **Given** the menu for today has dishes for the selected meal, **when** I tap "Start", **then** the first question is shown together with the date, the meal, the number of dishes being considered and the engine asking.
 - **Given** I am on the Start screen, **when** I choose "Decision tree" or "LLM" under "Who asks the questions?", **then** the session runs on that engine. "Decision tree" is selected by default.
-- **Given** the server has no key for the LLM engine, **when** I start with "LLM", **then** the app says the LLM engine is not set up and I can start again with "Decision tree".
 - **Given** I am on the Start screen, **when** I choose Breakfast, Lunch, Dinner or All day before tapping "Start", **then** only dishes served at that meal are considered. Lunch is selected by default.
 - **Given** there is no menu for the selected day and meal, **when** I tap "Start", **then** the app tells me there is no menu for that day and meal and offers "Start over".
 
@@ -63,9 +62,7 @@ As an undecided user, I want to answer simple questions one at a time, so that t
 
 **US-3. Get one recommendation** (implemented)
 As a user, I want one clear recommendation as soon as the app is confident, so that I don't answer unnecessary questions.
-- **Given** I am answering questions, **when** another question is unlikely to change the best dish, or the server's question limit is reached, **then** the app stops asking and proposes a dish with "Is this what you feel like eating?". There is no limit by default.
 - **Given** a dish is proposed, **when** I tap "Yes, I'll have this", **then** the app shows that dish as the recommendation with every cafeteria that serves it, the meal and the price.
-- **Given** a kind of dish is proposed (e.g., "국수"; only the older reference policies of the decision tree do this), **when** I look at the proposal, **then** I see the group name, one example dish with its cafeteria and price, and other dishes of that kind on the menu; **when** I tap "Yes, I'll have this one", **then** the example dish is the recommendation.
 - **Given** a dish has no listed price, **when** it is shown, **then** the app says the price is not listed.
 - **Given** a dish is served only as part of a combo line (e.g., "돈가스 카레우동"), **when** it is shown, **then** its name ends in "(세트)" and the price is the combo price.
 
