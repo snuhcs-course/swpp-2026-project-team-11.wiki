@@ -40,9 +40,9 @@ flowchart LR
 | `recommend` | REST endpoints, the in-memory session store, and `serve_public` (server behind a Cloudflare Tunnel). |
 | `question_engines.decision_tree` | MVP 1 engine. Plain Python + NumPy, no Django or LLM dependency. |
 | `question_engines.llm` | MVP 2 engine. Same session methods as MVP 1; asks an LLM through OpenRouter for every step. |
-| `question_engines.benchmark` | Plays both engines against simulated users and reports per situation (PR #14, in review). |
+| `question_engines.benchmark` | Plays both engines against simulated users and reports per situation (PR #14). |
 | `menus` | Database models, the read API for engines (`menus.services`), the daily menu pipeline (fetch, preprocess, tag), and the choice of menu LLM (`menus.llm`). |
-| `menus.features.benchmark` | Measures the quality of the extracted features (PR #13, in review). |
+| `menus.features.benchmark` | Measures the quality of the extracted features (PR #13). |
 
 **External libraries**
 
@@ -236,6 +236,8 @@ stateDiagram-v2
 "Back" returns to the previous state from Question and Guess.
 
 ## 3. Menu Data and Question Engines
+
+The power of adoptive questioning algorithm is easy to check: [Akinator](https://kr.akinator.com/). Akinator internally uses self-developed algorithm named **Limule**, an information-theoretic **ai algorithm**. It uses big data to calculate the best question to effectively branching the remaining possibilities. But the main algorithms is secured.
 
 Both engines work on the same candidates: the dishes served at the chosen meal, prepared by the daily pipeline. They differ in what they read. The decision tree reads tagged features; the LLM engine reads dish names only.
 

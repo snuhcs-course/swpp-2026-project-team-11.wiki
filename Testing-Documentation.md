@@ -10,15 +10,15 @@
 
 ### Who
 
-The author of a feature writes its tests and submits them in the same PR, as a separate `test(...)` commit. A bug fix comes with a test that fails without the fix. Each component has an owner who keeps its tests up to date:
+The author of a feature writes its tests and submits them in the same PR, as a separate `test(...)` commit, and keeps them up to date when the feature changes. A bug fix comes with a test that fails without the fix. The table lists who has written each component so far (from the git history), and so maintains its tests:
 
-| Component | Code | Owner |
+| Component | Code | Written by |
 |---|---|---|
 | Menu pipeline and database | `backend/menus` (preprocessing, sources, models, daily workflow) | Shinseo Kim |
-| Dish features | `backend/menus/features` | Mingyu Lee |
+| Dish features | `backend/menus/features` | Mingyu Lee (extraction), Bonjae Ku (benchmark) |
 | Decision tree engine (MVP 1) | `backend/question_engines/decision_tree` | Mingyu Lee |
 | LLM engine (MVP 2) | `backend/question_engines/llm` | Seungho Lee |
-| REST API and sessions | `backend/recommend` | Bonjae Ku |
+| REST API and sessions | `backend/recommend` | Bonjae Ku, Mingyu Lee (engine integration) |
 | Benchmarks | `backend/question_engines/benchmark`, `backend/menus/features/benchmark` | Bonjae Ku |
 | Android app | `client/` | Bonjae Ku |
 
@@ -94,7 +94,7 @@ cd client
 
 #### Iteration 2 (2026-10-23)
 
-Measured on `MVP` at `cf060b4` (PR #12 merged). The benchmark row is from the open PR #14 branch at `af16345`.
+Measured on `MVP` at `cf060b4` (PR #12 merged). The benchmark row is from the PR #14 branch at `af16345`, merged on 2026-10-23.
 
 | Component | Frameworks | Target | Actual | Date | Command / Report |
 |---|---|:---:|:---:|:---:|---|
@@ -137,7 +137,7 @@ Android, on-device UI tests:
 
 ## 3. AI Module Testing
 
-*To be completed in Iteration 3.* The tools are in review: the feature extraction benchmark (PR #13) and the engine benchmark with simulated users (PR #14, first run on the 2026-10-20 lunch menu). The frozen evaluation set and thresholds will be committed before the Iteration 3 results.
+*To be completed in Iteration 3.* The tools are ready: the feature extraction benchmark (PR #13) and the engine benchmark with simulated users (PR #14, first run on the 2026-10-20 lunch menu). The frozen evaluation set and thresholds will be committed before the Iteration 3 results.
 
 ## 4. Acceptance Testing
 
