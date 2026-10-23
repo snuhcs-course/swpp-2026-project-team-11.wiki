@@ -35,7 +35,7 @@ All prompts, quoted verbatim, are on [[AI Collaboration Report – Iteration 2 �
 
 - **Shinseo:** The first real run merged flavor variants (양념치킨 → 치킨) and split toppings into dishes; prompt fixed in `d253cb8`.
 - **Mingyu:** A Windows-only test sent `SIGTERM` to the test process itself and killed pytest; changed to `signal.raise_signal` (PR #10).
-- **Seungho:** _(to be filled by Seungho)_
+- **Seungho:** LLM judges disagreed on borderline repeats, so the agent counted them from the transcripts; it first counted an "A or B" follow-up ("stew or soup?" → "a stew?") as a repeat, then corrected it.
 - **Bonjae:**
   - `serve_public` claimed to stop both processes, but a closed terminal (SIGHUP) left the server and `cloudflared` running. Caught by a manual check; fixed in `81f4ca5`.
   - The engine benchmark passed its own tests but had bugs found in two reviews: retries were not counted, a session kept asking after the last dish was rejected, and a resumed run did not check the scenario set (`7062977`, `fdbf5d2`, `563defb`).
@@ -45,7 +45,8 @@ All prompts, quoted verbatim, are on [[AI Collaboration Report – Iteration 2 �
 
 - **Bonjae:** The first benchmark report averaged over all situations. The revised prompt asked for every number per situation, because "find the served dish" and "find a substitute" measure different things. The report and every table were rebuilt that way (PR #14).
 - **Shinseo:** Asking for fixed rules for menus that never change, instead of sending every line to Gemini, cut a day's Gemini lines to 39 of 206 (PR #5).
-- **Mingyu, Seungho:** _(to be filled)_
+- **Seungho:** The first comparison plan was 40 sessions × 4 runs (about $2.5). The revised prompt asked for a smaller run without a paid judge, so the final comparison of 20 sessions cost about $0.33 (PR #6).
+- **Mingyu:** _(to be filled)_
 
 ## 6. ✋ Manual Fixes and Why
 
