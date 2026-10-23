@@ -46,7 +46,7 @@ All prompts, quoted verbatim, are on [[AI Collaboration Report – Iteration 2 �
 - **Bonjae:** The first benchmark report averaged over all situations. The revised prompt asked for every number per situation, because "find the served dish" and "find a substitute" measure different things. The report and every table were rebuilt that way (PR #14).
 - **Shinseo:** Asking for fixed rules for menus that never change, instead of sending every line to Gemini, cut a day's Gemini lines to 39 of 206 (PR #5).
 - **Seungho:** The first comparison plan was 40 sessions × 4 runs (about $2.5). The revised prompt asked for a smaller run without a paid judge, so the final comparison of 20 sessions cost about $0.33 (PR #6).
-- **Mingyu:** _(to be filled)_
+- **Mingyu:** Scoring straight from a recipe gave 비빔국수 0.3 for both hot and cold. The revised prompt asked to walk through the cooking stages and infer the finished dish first; 비빔국수 became hot 0.0 / cold 0.95 (3 test dishes, research only, not yet in the pipeline).
 
 ## 6. ✋ Manual Fixes and Why
 
