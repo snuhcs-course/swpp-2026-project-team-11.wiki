@@ -6,134 +6,153 @@
 |:---:|:---:|---|
 | 1.0 | 2026-09-28 | Initial draft |
 | 1.1 | 2026-10-06 | Updated system architecture and added design details for the Iteration 1 demo |
-| 1.2 | 2026-10-07 | Added the MVP 2 LLM question engine (implemented, not yet connected to the REST API) |
-| 1.3 | 2026-10-07 | Simplified the diagrams and condensed the design details |
-| 1.4 | 2026-10-17 | Menu preprocessing, the shared Supabase database and the daily pipeline run |
-| 1.5 | 2026-10-23 | Iteration 2: v2 dish features (mean and std), the preference policy of the decision tree, the LLM engine on OpenRouter, the menu model setting, the Cloudflare Tunnel and the benchmarks; rewrote section 3 |
+| 1.2 | 2026-10-07 | Added the MVP 2 LLM question engine (standalone implementation prior to REST API integration) |
+| 1.3 | 2026-10-07 | Simplified architecture diagrams and condensed design details |
+| 1.4 | 2026-10-17 | Added menu preprocessing, shared Supabase database, and daily pipeline automation |
+| 1.5 | 2026-10-23 | Iteration 2 updates: v2 dish features (mean and std), decision tree preference policy, OpenRouter integration for the LLM engine, and implementation-level decisions |
+
+---
 
 ## 2. System Design
 
 ### 2.1 System Architecture
 
-Metchu is a client-server system. The Android app shows the current step of a session and sends the user's taps. The Django server owns the session and runs the question engine the user chose over the day's cafeteria menu, which a daily pipeline fetches, preprocesses and tags in advance into a shared database.
+Metchu follows a **client-server architecture**. The Android client renders the current step of a recommendation session and forwards user interactions to the backend. The Django server manages session state and runs the selected question engine (Decision Tree or LLM) over the day's cafeteria menu. To keep live sessions fast, a daily background pipeline fetches, cleans, and tags the cafeteria menus in advance, storing the results in a shared database.
 
 ```mermaid
 flowchart LR
-    App["Android app<br/>(Kotlin, MVVM)"] <-- "REST / JSON<br/>(LAN, or HTTPS via<br/>Cloudflare Tunnel)" --> API["Django server<br/>REST API + sessions"]
-    API --> E1["MVP 1 engine<br/>decision tree"]
-    API --> E2["MVP 2 engine<br/>LLM"]
-    API --> DB[("Supabase Postgres<br/>menu + features")]
-    Cron["GitHub Actions<br/>daily 07:00 KST"] --> Pipe["Menu pipeline<br/>run_daily_pipeline"]
+    App["Android App<br/>(Kotlin, MVVM)"] <-- "REST / JSON<br/>(LAN or HTTPS Tunnel)" --> API["Django Server<br/>REST API + Sessions"]
+    API --> E1["MVP 1 Engine<br/>(Decision Tree)"]
+    API --> E2["MVP 2 Engine<br/>(LLM)"]
+    API --> DB[("Supabase Postgres<br/>Menus & Features")]
+    Cron["GitHub Actions<br/>(Daily 07:00 KST)"] --> Pipe["Menu Pipeline<br/>(run_daily_pipeline)"]
     Pipe --> DB
     Pipe --> Siksha["Siksha API"]
-    Pipe --> MenuLLM["Gemini or OpenAI<br/>(METCHU_MENU_MODEL)"]
-    E2 --> OR["OpenRouter<br/>(Gemini Flash-Lite)"]
-    Bench["Benchmarks<br/>(offline, CLI)"] -.-> E1
-    Bench -.-> E2
+    Pipe --> MenuLLM["Gemini / OpenAI<br/>(Feature Extraction)"]
+    E2 --> OR["OpenRouter API<br/>(Gemini Flash-Lite)"]
 ```
+
+#### Component Responsibilities
 
 | Component | Responsibility |
 |---|---|
-| `MainActivity` | Draws the panel for the current step and forwards taps. |
-| `RecommendViewModel` | Holds the session state, loading flag and error; sends one request at a time. |
-| `RecommendRepository`, `ApiService` | The only network layer (Retrofit); checks each reply before the screen uses it. |
-| `recommend` | REST endpoints, the in-memory session store, and `serve_public` (server behind a Cloudflare Tunnel). |
-| `question_engines.decision_tree` | MVP 1 engine. Plain Python + NumPy, no Django or LLM dependency. |
-| `question_engines.llm` | MVP 2 engine. Same session methods as MVP 1; asks an LLM through OpenRouter for every step. |
-| `menus` | Database models, the read API for engines (`menus.services`), the daily menu pipeline (fetch, preprocess, tag), and the choice of menu LLM (`menus.llm`). |
+| `MainActivity` (Android) | Renders the UI screen corresponding to the current session step and captures user inputs. |
+| `RecommendViewModel` (Android) | Holds UI state (session data, loading flags, error states) and serializes outgoing network requests. |
+| `RecommendRepository` & `ApiService` (Android) | Manages HTTP communication with the backend via Retrofit and validates responses before updating the ViewModel. |
+| `recommend` (Django app) | Exposes REST API endpoints and maintains active user sessions in memory. |
+| `question_engines.decision_tree` | **MVP 1 Engine.** Selects questions and dishes mathematically using pre-computed feature scores (pure Python + NumPy). |
+| `question_engines.llm` | **MVP 2 Engine.** Dynamically generates questions and dish recommendations by querying an LLM via OpenRouter. |
+| `menus` (Django app) | Defines database models, exposes the read API (`menus.services`) for the engines, and executes the daily menu scraping and feature-tagging pipeline. |
 
-**External libraries**
+#### External Libraries
 
-| Area | Libraries |
+| Area | Libraries Used |
 |---|---|
-| Server | Django 5.2, NumPy 2, pydantic 2 + langchain-google-genai 4.4 (Gemini) and langchain-openai 1 (OpenAI, OpenRouter) for structured output, requests, python-dotenv, dj-database-url + psycopg 3 (Postgres), matplotlib (benchmark plots) |
-| Server tools | pytest 9 + pytest-django 4, `cloudflared` (tunnel, installed separately) |
-| Android | Kotlin 2.0.21, AGP 8.12, AndroidX Lifecycle 2.6 (ViewModel, LiveData), coroutines, Retrofit 2.9 + Gson + OkHttp, Material Components |
-| Android tests | JUnit 4, kotlinx-coroutines-test, OkHttp MockWebServer, Espresso |
+| **Backend Server** | Django 5.2, NumPy 2, Pydantic 2, `langchain-google-genai` 4.4 (Gemini), `langchain-openai` 1.0 (OpenAI & OpenRouter), Requests, `python-dotenv`, `dj-database-url`, `psycopg` 3 (PostgreSQL driver) |
+| **Android Client** | Kotlin 2.0.21, Android Gradle Plugin 8.12, AndroidX Lifecycle 2.6 (`ViewModel`, `LiveData`), Kotlin Coroutines, Retrofit 2.9 + Gson + OkHttp, Material Components |
 
-**Architectural decisions**
+#### Architectural Decisions & Rationale
 
-- **Client-server.** The menu changes daily, both engines share the same data, and API keys stay on the server.
-- **REST, not WebSocket.** Each answer is one request and one reply.
-- **MVVM on Android.** State survives rotation, and each layer can be replaced by a fake in tests.
-- **Menu prepared offline.** A daily job fetches, splits and tags the menu before any session, so a session only reads ready data and the decision tree needs no model call.
-- **LLMs behind one setting each.** The LLM engine reaches models through OpenRouter and the menu pipeline through Gemini or OpenAI, so a model can be swapped without code changes.
-- **One shared database.** Every developer's server and the daily job use the same Supabase Postgres.
+- **Client-Server over On-Device Execution:** Cafeteria menus change daily and require LLM-based preprocessing. Keeping the engines and data pipeline on a central server ensures all users see consistent menu data and keeps API keys (`OPENROUTER_API_KEY`, `GOOGLE_API_KEY`) off client devices.
+- **REST over WebSockets:** Metchu's gameplay is strictly turn-based—each user tap triggers a single state transition. Standard HTTP REST calls are simpler to implement, debug, and recover from on mobile networks than persistent WebSocket connections.
+- **MVVM Pattern on Android:** Separating UI rendering (`MainActivity`) from state management (`RecommendViewModel`) ensures that session progress survives configuration changes like screen rotation and keeps networking logic cleanly isolated in `RecommendRepository`.
+- **Offline Menu Pipeline vs. Live Parsing:** Scraping raw menu strings, splitting combo meals, and extracting 33 numerical features per dish are computationally slow. Running this once a day at 07:00 KST via GitHub Actions means live user sessions only perform fast database reads, and the Decision Tree engine requires zero live LLM calls.
+- **Shared Cloud Database:** Connecting all development servers and the daily pipeline to a shared Supabase PostgreSQL instance guarantees that every team member tests against the exact same menu catalog and feature vectors.
 
-**One turn**
+#### Data Flow: Single Question Turn
 
 ```mermaid
 sequenceDiagram
     actor U as User
-    participant A as Android app
-    participant S as Django server
-    participant E as Question engine
-    U->>A: tap an answer
+    participant A as Android App
+    participant S as Django Server
+    participant E as Question Engine
+    U->>A: Taps an answer choice
     A->>S: POST /api/sessions/{id}/answer/
     S->>E: answer(question_id, answer_id)
-    E-->>S: next step (question or guess)
-    S-->>A: session state (JSON)
-    A->>U: show the next panel
+    E-->>S: Updated step (next question or dish guess)
+    S-->>A: Full session state (JSON)
+    A->>U: Renders the updated panel
 ```
+
+---
 
 ### 2.2 Design Details
 
 #### 2.2.1 REST API
 
-| Endpoint | Purpose |
-|---|---|
-| `POST /api/sessions/` | Start a session for a date, meal and engine |
-| `GET /api/sessions/{id}/` | Current state |
-| `POST /api/sessions/{id}/answer/`, `feedback/`, `recommend-now/`, `undo/` | Answer a question, accept or turn down a guess, ask for a dish now, go back |
+| Endpoint | Method | Purpose |
+|---|:---:|---|
+| `/api/sessions/` | `POST` | Initializes a new session for a specified date, meal time, and engine (`decision_tree` or `llm`). |
+| `/api/sessions/{id}/` | `GET` | Retrieves the current state of an active session. |
+| `/api/sessions/{id}/answer/` | `POST` | Submits the user's answer to the current question and advances the session. |
+| `/api/sessions/{id}/feedback/` | `POST` | Accepts or rejects the engine's guessed dish. |
+| `/api/sessions/{id}/recommend-now/` | `POST` | Skips any remaining questions and forces an immediate recommendation. |
+| `/api/sessions/{id}/undo/` | `POST` | Reverts the session state by one turn. |
 
-Every call returns the whole session state. Its `step` is a `question`, a `guess`, a `recommendation` or `unavailable`, and the app draws one panel for it. An error returns a code the app maps to a message (for example `session_not_found` or `engine_unavailable`).
+Every endpoint returns the complete session state as a JSON payload. The `step` field (`question`, `guess`, `recommendation`, or `unavailable`) dictates which panel the Android app displays. On failure, the API returns structured error codes (e.g., `session_not_found`, `engine_unavailable`) that the client maps to user-friendly messages.
 
-#### 2.2.2 Database schema
+#### 2.2.2 Database Schema (ER Diagram)
 
 ```mermaid
 erDiagram
     RESTAURANT ||--o{ MENU_ITEM : serves
     FOOD ||--o{ MENU_ITEM : "served as"
-    FOOD {
+    RESTAURANT {
+        string code UK
         string name
+    }
+    FOOD {
+        string name "Unique with is_set"
         bool is_set
-        json features
-        json feature_std
+        string display_name
+        bool is_food
+        string food_group
+        json features "Feature means"
+        json feature_std "Feature stds (v2)"
+        string feature_version
+        string extraction_model
     }
     MENU_ITEM {
         date date
         string meal
         int price
     }
+    MENU_LINE {
+        string key UK
+        bool is_meal
+        json dishes
+    }
 ```
 
-- `Food`: one row per distinct dish, tagged once and reused across days. A dish from a combo line is a separate set row, shown with "(세트)".
-- `MenuItem`: one dish at one cafeteria for one meal on one day.
-- `MenuLine` (not shown) caches the dishes each menu line was resolved into. Sessions live in server memory, not in the database.
+- **`Food`:** Represents a unique recommendable dish. Once a dish is tagged with features, its row is reused across future dates and cafeterias. In Iteration 2 (v2), a dish served alone and the same dish served as part of a set menu are stored as separate rows (distinguished by `is_set`, with `" (세트)"` appended to the set item's display name) while sharing the same underlying taste and cooking features.
+- **`MenuItem`:** Links a `Food` record to a specific `Restaurant`, date, meal time, and price. If a cafeteria serves a combo line (e.g., *"돈가스 카레우동"*), individual `MenuItem` rows are created for each component dish pointing to that cafeteria and combo price.
+- **`MenuLine`:** Caches how raw menu strings from the Siksha API are parsed into individual dish names, ensuring each unique string is processed by the LLM only once.
 
-#### 2.2.3 Class structure
+#### 2.2.3 Key Data Structures & Class Diagrams
 
+**Backend Class Structure**
 ```mermaid
 classDiagram
     direction LR
     class RecommendSession {
-        session_id
-        public_state()
+        +string session_id
+        +public_state() dict
     }
     class QuestionEngine {
         <<interface>>
-        start()
-        answer()
-        feedback()
-        recommend_now()
-        undo()
-        snapshot()
+        +start()
+        +answer(question_id, answer_id)
+        +feedback(accepted)
+        +recommend_now()
+        +undo()
+        +snapshot()
     }
     class DecisionTreeEngine
     class LLMEngine
     class MenuServices {
         <<module>>
-        get_catalog(date, meal)
+        +get_catalog(date, meal)
     }
     RecommendSession --> QuestionEngine
     RecommendSession --> MenuServices
@@ -141,14 +160,15 @@ classDiagram
     QuestionEngine <|.. LLMEngine
 ```
 
+**Android Class Structure**
 ```mermaid
 classDiagram
     direction LR
     class MainActivity
     class RecommendViewModel {
-        session
-        loading
-        error
+        +LiveData session
+        +LiveData loading
+        +LiveData error
     }
     class RecommendRepository
     class ApiService {
@@ -159,105 +179,73 @@ classDiagram
     RecommendRepository --> ApiService
 ```
 
-- `QuestionEngine` is the shared method set both engines implement; there is no common base class in code.
-- `MenuServices` is the `menus.services` module.
-
-#### 2.2.4 Session state machine
+- **`QuestionEngine` Interface:** Both `DecisionTreeEngine` and `LLMEngine` implement the exact same method signatures (`start`, `answer`, `feedback`, `recommend_now`, `undo`, `snapshot`), allowing `RecommendSession` to interact with either engine interchangeably.
+- **Session State Machine:** A session starts in the `Question` state, transitions to `Guess` when the engine is ready to propose a dish, and moves to `Recommendation` if the user accepts (`Yes`) or loops back to `Question` if rejected (`No`). If no dishes exist for the meal or all candidates are rejected, the session enters `unavailable`.
 
 ```mermaid
 stateDiagram-v2
     direction LR
     [*] --> Question : Start
-    Question --> Question : answer
-    Question --> Guess : engine is ready
-    Guess --> Question : No
-    Guess --> Recommendation : Yes
+    Question --> Question : answer()
+    Question --> Guess : Engine proposes dish
+    Guess --> Question : feedback(No)
+    Guess --> Recommendation : feedback(Yes)
     Recommendation --> [*]
 ```
 
-A session is `unavailable` when the menu is empty or every dish was turned down. "Back" undoes the last step.
+---
 
-## 3. Menu Data and Question Engines
+#### 2.2.4 App-Specific Components: Algorithms & AI Models
 
-The power of adoptive questioning algorithm is easy to check: [Akinator](https://kr.akinator.com/). Akinator internally uses self-developed algorithm named **Limule**, an information-theoretic **ai algorithm**. It uses big data to calculate the best question to effectively branching the remaining possibilities. But the main algorithms is secured.
-
-Both engines work on the same candidates: the dishes served at the chosen meal, prepared by the daily pipeline. They differ in what they read. The decision tree reads tagged features; the LLM engine reads dish names only.
+Metchu takes inspiration from adaptive questioning games like [Akinator](https://kr.akinator.com/). Both of our engines operate on the same candidate pool fetched via `menus.services.get_catalog(date, meal)`, but differ in how they evaluate candidates: the Decision Tree engine computes over numerical feature vectors, whereas the LLM engine reasons directly over dish names.
 
 ```mermaid
 flowchart LR
-    S["Siksha menu lines"] --> P["1. Preprocess<br/>lines → dishes"]
-    P --> F["2. Tag features<br/>33 per dish (v2)"]
-    F --> DB[("Food, MenuItem")]
-    DB --> DT["Decision tree<br/>reads features"]
-    DB --> LLM["LLM engine<br/>reads names"]
+    S["Siksha Raw Menu Lines"] --> P["1. Preprocess<br/>(Split combos & clean)"]
+    P --> F["2. Feature Tagging<br/>(33 features/dish)"]
+    F --> DB[("Supabase DB")]
+    DB --> DT["Decision Tree Engine<br/>(Reads numerical features)"]
+    DB --> LLM["LLM Engine<br/>(Reads dish names)"]
 ```
 
-### 3.1 Daily menu pipeline
+##### 1. Daily Menu Pipeline & v2 Dish Features (`menus`)
+`run_daily_pipeline` executes daily at 07:00 KST via GitHub Actions using `METCHU_MENU_MODEL` (defaults to `google:gemini-3.5-flash`):
+1. **Preprocessing (`fetch_menus`):** Raw menu strings are normalized into clean dishes—combo items are split (e.g., *"돈가스 카레우동"* → *"돈까스"*, *"카레우동"*), prefixes like *"즉석"* are stripped to merge duplicates, and non-meal side notes are dropped. To minimize LLM calls, the pipeline resolves lines in order of priority: manual human overrides → reviewed fixed-menu catalog → `MenuLine` DB cache → LLM call (for unseen lines only).
+2. **Feature Extraction (`extract_features`):** In Iteration 2, we upgraded from 23 single-value features (v1) to **33 features (v2)**: 32 evaluated by the LLM across 7 categories (*taste, temperature, cooking, starch, protein, portion, cuisine*) plus `meal_variety` ($1$ for set menus, $0$ for single dishes).
+3. **Mean & Standard Deviation (`std`):** Each v2 feature consists of a `mean` $\in [0, 1]$ (how strongly a typical recipe exhibits the trait) and a `std` (recipe variance across different kitchens, not model uncertainty). Every LLM output is strictly validated (all keys present, rounded to two decimals, satisfying $\text{std}^2 \le \text{mean}(1 - \text{mean})$), retrying automatically on invalid formatting.
 
-`run_daily_pipeline` runs every day at 07:00 KST on GitHub Actions. The LLM for steps 1 and 2 is `METCHU_MENU_MODEL` (default `google:gemini-3.5-flash`).
+##### 2. MVP 1: Decision Tree Engine (`question_engines.decision_tree`)
+In Iteration 1, the engine selected questions purely by information gain until a dish exceeded a 65% acceptance threshold, which often resulted in overly long sessions (up to 15 questions). In Iteration 2, we replaced this with a **`preference` policy**:
+1. **Preference Scoring:** Each user answer maps to a signed preference weight: *Yes* ($+1.0$), *Probably yes* ($+0.5$), *Doesn't matter / Not sure* ($0.0$), *Probably not* ($-0.5$), and *No* ($-1.0$). A candidate dish's fit is the dot product of the user's answer weights and the dish's effective feature scores.
+2. **Incorporating Recipe Variance (`std`):** Each feature's effective score is dampened toward neutral ($0.5$) proportionally to its variance:
+   $$\text{score} = \text{mean} + (0.5 - \text{mean}) \cdot 4 \cdot \text{std}^2$$
+   Dishes with highly variable recipes receive scores closer to $0.5$, preventing a single answer from unfairly eliminating or boosting them.
+3. **Stopping Criterion (Expected Value of Information):** For each unasked question, the engine simulates all six possible answers weighted by their likelihood and calculates whether the top-ranked dish would change. It asks the question with the highest expected improvement only if that gain exceeds a fixed question cost ($0.06$), with a two-step lookahead check before stopping. Otherwise, it immediately guesses the highest-scoring dish.
+4. **Feedback & Undo:** Rejecting a guess eliminates both that dish and its set/single counterpart from the session. Undo operations replay the recorded event log deterministically.
 
-1. **Preprocess** (`fetch_menus`). Each menu line is resolved into dishes: combos are split (돈가스 카레우동 → 돈까스, 카레우동), duplicates merged (즉석 마라탕 → 마라탕), non-meals dropped. The first source that knows a line wins: human overrides → the reviewed fixed-menu catalog → the `MenuLine` cache → the LLM, for new lines only.
-2. **Tag** (`extract_features`). Each distinct dish name is measured once and the result is shared by its plain and set rows, and by later days.
-3. **Check.** The run fails when lines or dishes stay unresolved, and writes a review CSV for a person.
+##### 3. MVP 2: LLM Engine (`question_engines.llm`)
+At each turn, the LLM engine sends the remaining candidate dish names, conversation history, and rejected dishes to `google/gemini-3.5-flash-lite` via OpenRouter (`METCHU_LLM_MODEL`). Using structured outputs, the model returns either an `ask` action (with a newly generated question) or a `recommend` action (constrained via enum to the remaining valid dish names).
+- **Three-Layer Repeat Prevention:** To stop the LLM from asking repetitive questions phrased differently:
+  1. The system prompt instructs the model to ask single-topic questions building on prior context.
+  2. The schema requires the LLM to populate a `known` summary field (e.g., `broth: yes, noodles: no`) before formulating its next question.
+  3. A post-validation function (`check_turn`) strips conversational filler (*"Do you feel like..."*) and rejects any question that shares keywords with earlier turns, triggering a retry that explicitly informs the model which question it repeated.
+- **Fault Tolerance:** API calls time out after 10 seconds and retry up to twice. If the provider still fails, the engine falls back to a pre-defined question or selects a random remaining candidate so the user session never crashes.
 
-### 3.2 Dish features (v2)
+---
 
-Iteration 2 replaced the 23 single-value features (v1) with 33 features, each a **mean and a standard deviation**.
+#### 2.2.5 Implementation-Level Decisions
 
-| | v1 (Iteration 1) | v2 (Iteration 2) |
+| Area | Decision | Rationale |
 |---|---|---|
-| Features | 23 | 32 measured from the name + `meal_variety` (1 for a set, 0 otherwise) |
-| Value | One number in [0, 1] | `mean` in [0, 1]: how strongly the dish has the feature over ordinary recipes; `std`: how much recipes differ |
-| Groups | taste, temperature, preparation, starch, protein, weight, cuisine | taste (spicy, sweet, …), temperature, cooking (fried, grilled, …), starch (rice, noodle, …), protein (beef, pork, …, cephalopod), portion, cuisine (korean, …, indian) |
-| Rubric | Prompt text | `menus/features/rubric.json`, version `food-name-32-v2-mean-std-draft7` |
+| **Session Storage & Persistence** | In-memory store on the Django server (LRU-capped at 500 sessions). | Avoids external Redis overhead for the course project while supporting full state serialization (`snapshot()`) with version tags (`POLICY_VERSION`, `ENGINE_VERSION`) if DB persistence is needed later. |
+| **Concurrency Handling** | One thread lock per session ID, plus step-index validation on incoming requests. | Question engines mutate internal state per turn; locking prevents race conditions, and returning `409 Conflict` on stale step indices prevents accidental double-taps from answering two questions at once. |
+| **Caching Strategy** | Three-tier resolution in the menu pipeline (Overrides → Fixed Catalog → `MenuLine` DB Cache → LLM) and session-start catalog snapshots. | Caching parsed menu lines reduces daily LLM usage to ~2 calls for new dishes. Snapshotting the catalog at session start ensures background DB updates never corrupt an active game. |
+| **Feature Version Isolation** | `Food` rows track `feature_version` (v1 vs. v2); `get_catalog` serves v2 only when all candidates for that meal have v2 tags. | Prevents a session from mixing incompatible feature schemas during partial database migrations. |
+| **Third-Party SDKs vs. In-House** | Used LangChain + Pydantic for LLM structured outputs via OpenRouter, while building the Decision Tree engine in-house with NumPy. | LangChain handles schema enforcement and provider swapping (`METCHU_LLM_MODEL`, `METCHU_MENU_MODEL`) out of the box, whereas our preference-based decision tree required custom math over `mean` and `std` vectors. |
+| **Network Transport & Demo Setup** | Local HTTP for development, and `cloudflared` quick tunnels (`serve_public`) for HTTPS sharing. | Enables teammates to test the Android app on physical devices over cellular networks without deploying the backend to a paid cloud host during iterations. |
 
-- `std` is recipe variation, not model confidence: a dish made in many ways gets a high std on the features those ways differ in.
-- Every reply is validated: all keys present, two decimals, `std² ≤ mean(1 − mean)`. An invalid reply is retried, never clipped or filled in.
-- v1 and v2 rows coexist. A session reads one version only (`get_catalog`), v2 when every candidate has it.
+---
 
-### 3.3 Decision tree engine (MVP 1)
+## 3. Design Patterns
 
-`question_engines.decision_tree`. In Iteration 1 the engine asked the question with the highest information gain until one dish reached 65% predicted acceptance. That asked too many low-value questions (a recorded session needed 15). The default is now the **`preference` policy**.
-
-One step:
-1. **Update.** Each answer is a signed preference for that feature: Yes +1, Probably yes +0.5, Doesn't matter 0, Probably not −0.5, No −1, Not sure 0. A dish's fit is the sum over the answered features of preference × its feature score.
-2. **Use std.** A feature score is `mean + (0.5 − mean) · 4 · std²`. A dish whose recipes vary a lot gets a score closer to 0.5, so one answer moves it less.
-3. **Decide whether to ask.** For each unused question, the engine considers all six answers, weighted by how likely each is, and asks whether the best dish would change. It asks the question with the largest expected improvement if that is more than the question's cost (0.06); otherwise it proposes the dish with the best fit. Before proposing, it also checks whether two more questions would be worth it.
-4. **Feedback.** A turned-down dish, and its plain or set variant, is never proposed again. Undo replays the recorded events.
-
-Notes:
-- There is no default question limit. A server can set one with `METCHU_MAX_QUESTIONS`.
-- The default proposes single dishes. The older `greedy` and `lookahead` policies, which can propose a kind of dish, stay available through `METCHU_DT_POLICY` for comparison.
-- The answer strengths, the std formula and the question cost are assumptions, to be calibrated with user data.
-
-### 3.4 LLM engine (MVP 2)
-
-`question_engines.llm`. Each step sends the remaining dish names, the questions and answers so far and the turned-down dishes to the LLM, which returns `ask` (a question) or `recommend` (a dish) as structured output.
-
-- **Provider.** OpenRouter since Iteration 2, model `google/gemini-3.5-flash-lite` (`METCHU_LLM_MODEL`). The proposed dish is an enum of the remaining names, so it cannot leave the menu. A call takes about 1.2 s and costs about $0.0012.
-- **No reworded repeats** (new in Iteration 2), in three layers:
-  1. The prompt asks for one topic per question, built on the earlier answers.
-  2. Before writing a question, the LLM fills a `known` field with what the answers settled (`broth: yes, noodles: no`).
-  3. `check_turn` strips the framing ("Do you feel like …") and refuses a question whose words match an earlier one, or contain an earlier one that was not answered "Yes". A refused question is retried, and the retry is told which question it repeated.
-- **Failures.** A call times out after 10 s and is tried at most twice. Then the session continues with a fixed question, or a random remaining dish.
-- **Stateless calls.** Each call carries the whole session, so undo and snapshots need no LLM call. `diagnostics()` records the latency, tokens and cost of every call.
-
-## 4. Implementation-level Decisions
-
-| Decision | Choice | Why |
-|---|---|---|
-| Sessions | In server memory, at most 500 (oldest dropped); lost on restart | Simplest for the demo. Engines can already snapshot and replay a session for later persistence. |
-| Concurrency | One lock per session | Engines are not safe to change from two requests at once. |
-| Stale requests | Each request names the step it answers; a mismatch returns 409 with the current state | A double tap cannot answer the next question by accident. |
-| Menu changes | Candidates are read once when a session starts | A menu refresh does not disturb running sessions. |
-| Database | Supabase Postgres through the Session pooler (IPv4, SSL); local SQLite without `DATABASE_URL`; tests always on SQLite | One menu for every server and the daily job; tests never touch shared data. |
-| Menu preprocessing | Rules and a reviewed fixed-menu catalog first; the LLM only for unseen lines; answers cached | The same line gets the same answer everywhere, and a day costs about 2 LLM calls. |
-| Feature versions | Each `Food` row stores its version; a session never mixes versions; changing the schema bumps `FEATURE_VERSION` | A partial re-tag cannot give one session two meanings for a feature. |
-| Saved sessions | `POLICY_VERSION` (`decision-tree.3.0`) and `ENGINE_VERSION` (`llm-v2`) are part of every snapshot | A snapshot from an older policy is refused instead of replayed wrongly. |
-| Requests from the app | One at a time; replies are checked before use; "Try again" repeats the failed request | Keeps the screen and the server in step. |
-| Configuration | Server `.env`: `OPENROUTER_API_KEY` (LLM engine), `GOOGLE_API_KEY` or `OPENAI_API_KEY` (menu pipeline), `DATABASE_URL`, `METCHU_MENU_MODEL`, `METCHU_LLM_MODEL`, `METCHU_ENGINE`, `METCHU_DT_POLICY`, `METCHU_MAX_QUESTIONS` (unset: no limit), `METCHU_MENU_DATE`. App: server address in `local.properties` | The demo snapshot has one fixed date, and each developer's server address differs. The same names are GitHub Actions secrets. |
-| Transport | Plain HTTP on the local network, or HTTPS through a Cloudflare quick tunnel (`serve_public`) | Enough for the course demo and team testing. The tunnel address changes on every start and is shared only within the team. |
-
-## 5. Design Patterns
-
-*(To be added in Iteration 5)*
+*(To be documented in detail in Iteration 5)*
