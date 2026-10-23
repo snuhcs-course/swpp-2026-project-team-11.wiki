@@ -40,9 +40,7 @@ flowchart LR
 | `recommend` | REST endpoints, the in-memory session store, and `serve_public` (server behind a Cloudflare Tunnel). |
 | `question_engines.decision_tree` | MVP 1 engine. Plain Python + NumPy, no Django or LLM dependency. |
 | `question_engines.llm` | MVP 2 engine. Same session methods as MVP 1; asks an LLM through OpenRouter for every step. |
-| `question_engines.benchmark` | Plays both engines against simulated users and reports per situation (PR #14). |
 | `menus` | Database models, the read API for engines (`menus.services`), the daily menu pipeline (fetch, preprocess, tag), and the choice of menu LLM (`menus.llm`). |
-| `menus.features.benchmark` | Measures the quality of the extracted features (PR #13). |
 
 **External libraries**
 
@@ -57,13 +55,10 @@ flowchart LR
 
 - **Client-server.** The menu changes daily, both engines share the same data and logs, and the LLM key stays on the server.
 - **REST, not WebSocket.** Each answer is one request and one reply.
-- **The server owns the session; the app only renders it.** Every endpoint returns the full session state, so the app holds no engine logic and engines can be swapped without changing the screens.
 - **MVVM on Android.** State survives rotation, and each layer can be replaced by a fake in tests.
-- **Engines are plain Python packages.** They can be benchmarked from the command line and wrapped by any server layer.
 - **Offline feature tagging.** Dishes are tagged once when the menu is fetched, so an MVP 1 session needs no model call.
 - **LLM engine through OpenRouter.** One key reaches many models, each call reports its cost, and the model is a setting (`METCHU_LLM_MODEL`).
 - **One model setting for the menu pipeline.** `METCHU_MENU_MODEL` (`google:…` or `openai:…`) picks the model for both preprocessing and tagging, so a Gemini rate limit does not stop the daily run.
-- **A tunnel instead of a deployment.** `serve_public` puts a developer's server behind a Cloudflare quick tunnel, so phones on any network can use it without port forwarding or an account.
 - **One shared database.** Every developer's server and the daily job use one Supabase Postgres (`DATABASE_URL`); without it the server falls back to local SQLite, and tests always use SQLite.
 - **The server provides the wording and the limit.** Question text, answer labels and the optional question limit come from the server, so they change without an app release.
 
