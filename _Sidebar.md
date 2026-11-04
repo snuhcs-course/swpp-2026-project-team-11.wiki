@@ -10,5 +10,4 @@
 - [[AI Collaboration Report – Iteration 2]]
 
 **Meetings**
-- [[Iteration Meeting Log]]
 - [[Daily Standup Meeting Log]]
