@@ -10,6 +10,7 @@
 | 1.3 | 2026-10-23 | Iteration 2: engine choice on the Start screen, no fixed question limit, set menus, daily menu updates, engine comparison, access from other networks |
 | 1.4 | 2026-11-04 | Iteration 3: rewrote the abstract, scope and user stories around the current app (RL engine as default, restaurants near the stations, allergies, Korean, map, reasons, bans); fixed the five UAT user stories; replaced the Iteration 1 wireframe with the redesigned screens |
 | 1.5 | 2026-11-04 | Replaced the screen-flow diagram with a wireframe built from emulator captures; renumbered the screen and failure tables to match it |
+| 1.6 | 2026-11-04 | Competitive landscape: named the competitors, added Siksha, and stated how Metchu! differs |
 
 ## 2. Project Abstract
 
@@ -41,13 +42,15 @@ The LLM engine works through the API for cafeteria sessions only. Since the app 
 
 ## 4. Competitive Landscape
 
-| Feature | Map Apps | Delivery Apps | LLM Chatbots | **Metchu!** |
-|---|:---:|:---:|:---:|:---:|
-| Recommends one menu, not a list | X | X | O | **O** |
-| Adaptive questions | X | X | O | **O** |
-| Only menus actually on sale today (no hallucination) | O | O | X | **O** |
-| Never proposes a menu with the user's allergens | X | X | X | **O** |
-| Group decision on individual phones | X | X | X | **O** (planned) |
+People around SNU decide today with cafeteria menu apps (Siksha), map apps (Naver Map, Kakao Map), delivery apps (Baemin, Coupang Eats) or LLM chatbots (ChatGPT, Gemini). The first three list options and leave the choice to the user; a chatbot gives one answer but does not know what is actually on sale today. Metchu! asks a few questions and proposes one menu that is really being served, at the cafeterias and nearby restaurants, and never one with the user's allergens.
+
+| Feature | Siksha | Map apps | Delivery apps | LLM chatbots | **Metchu!** |
+|---|:---:|:---:|:---:|:---:|:---:|
+| Recommends one menu, not a list | X | X | X | O | **O** |
+| Adaptive questions | X | X | X | O | **O** |
+| Only menus actually on sale today (no hallucination) | O | O | O | X | **O** |
+| Never proposes a menu with the user's allergens | X | X | X | X | **O** |
+| Group decision on individual phones | X | X | X | X | **O** (planned) |
 
 ## 5. Functional Requirements
 

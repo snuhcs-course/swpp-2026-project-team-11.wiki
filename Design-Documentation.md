@@ -11,6 +11,7 @@
 | 1.4 | 2026-10-17 | Added menu preprocessing, shared Supabase database, and daily pipeline automation |
 | 1.5 | 2026-10-23 | Iteration 2 updates: v2 dish features (mean and std), decision tree preference policy, OpenRouter integration for the LLM engine, and implementation-level decisions |
 | 1.6 | 2026-11-04 | Iteration 3 updates: RL engine (default), sales-menu candidates from cafeterias and nearby restaurants, allergy and distance filtering, recommendation reasons, session bans, Compose client, mini PC deployment; condensed the rest |
+| 1.7 | 2026-11-04 | Simplified the architecture, ER, class and state diagrams to what each needs to show; removed the duplicate pipeline diagram |
 
 ---
 
@@ -18,25 +19,16 @@
 
 ### 2.1 System Architecture
 
-Metchu follows a **client-server architecture**. The Android client draws the current step of a recommendation session and sends the user's taps to the server. The Django server builds the candidate menus for the session, keeps the session state, and runs the selected question engine (RL by default, the decision tree, or the LLM). A daily job fetches, cleans and tags the cafeteria menus in advance, so a live session only reads the database.
+Metchu follows a **client-server architecture**; the server runs on the team's always-on mini PC. The Android client draws the current step of a recommendation session and sends the user's taps to the server. The Django server builds the candidate menus for the session, keeps the session state, and runs the selected question engine (RL by default, the decision tree, or the LLM). A daily job fetches, cleans and tags the cafeteria menus in advance, so a live session only reads the database.
 
 ```mermaid
 flowchart LR
-    App["Android App<br/>(Kotlin, Compose, MVVM)"] <-- "REST / JSON over HTTPS<br/>(fixed ngrok address)" --> API["Django Server<br/>REST API + Sessions"]
-    subgraph Host["Team mini PC (Windows)"]
-        API --> Cat["Candidate builder<br/>(menus.services)"]
-        API --> E0["RL Engine<br/>(default)"]
-        API --> E1["Decision Tree Engine"]
-        API --> E2["LLM Engine"]
-        API --> Rsn["Reason writer"]
-        Cat --> DB[("SQLite<br/>Menus & Features")]
-        Job["Daily menu task<br/>(Windows scheduler)"] --> DB
-    end
-    Job --> Siksha["Siksha API<br/>(cafeteria menus)"]
-    Job --> MenuLLM["Gemini<br/>(preprocessing, features, allergens)"]
-    Stores["Naver Place snapshot<br/>(restaurants near the stations)"] -. "imported on demand" .-> DB
-    E2 --> OR["OpenRouter<br/>(Gemini Flash-Lite)"]
-    Rsn --> OR
+    App["Android app<br/>(Kotlin, Compose, MVVM)"] <-- "REST / JSON<br/>over HTTPS" --> API["Django server<br/>sessions, candidates"]
+    API --> Eng["Question engines<br/>RL · Decision tree · LLM"]
+    API --> DB[("SQLite<br/>menus, features")]
+    Job["Daily menu job"] --> DB
+    Job --> Ext["Siksha API, Gemini"]
+    API --> OR["OpenRouter<br/>(LLM questions, reasons)"]
 ```
 
 #### Component Responsibilities
@@ -84,10 +76,6 @@ sequenceDiagram
     E-->>S: Next step (question or guess)
     S-->>A: Full session state (JSON)
     A->>U: Draws the next question or the result
-    opt Result shown
-        A->>S: GET /api/sessions/{id}/reason/
-        S-->>A: One or two sentences on why it fits
-    end
 ```
 
 ---
@@ -114,54 +102,35 @@ Every state-changing endpoint returns the complete session state. Its `step.type
 
 ```mermaid
 erDiagram
-    RESTAURANT ||--o{ MENU_ITEM : "serves (daily)"
-    RESTAURANT ||--o{ STORE_MENU : "lists (board)"
-    FOOD ||--o{ MENU_ITEM : "main dish of"
-    FOOD ||--o{ STORE_MENU : "main dish of"
+    RESTAURANT ||--o{ MENU_ITEM : "serves (cafeteria, daily)"
+    RESTAURANT ||--o{ STORE_MENU : "lists (nearby restaurant)"
+    FOOD ||--o{ MENU_ITEM : "dish of"
+    FOOD ||--o{ STORE_MENU : "dish of"
     RESTAURANT {
-        string code UK
         string name
-        string source "siksha or naver"
         float lat
         float lng
     }
     FOOD {
-        string name "unique with is_set"
-        bool is_set
-        string food_group
-        json features "33 means"
-        json feature_std "33 stds"
+        string name
+        json features
         json allergens
     }
     MENU_ITEM {
         date date
-        string meal "BR LU DN"
-        string raw_name "sales menu as listed"
+        string meal
+        string raw_name
         int price
     }
     STORE_MENU {
         string raw_name
-        string description
         int price
-        json allergens
-    }
-    SALES_MENU {
-        string key UK
-        string source
-        string name
-        json features "whole-menu profile"
-    }
-    MENU_LINE {
-        string key UK
-        bool is_meal
-        json dishes
     }
 ```
 
 - **`Food`** is one dish with its features and allergen tags. Tags are made once and reused on every date and at every restaurant.
 - **`MenuItem`** (cafeterias, per day and meal) and **`StoreMenu`** (restaurant menu boards, no date) link a sales menu line to its dishes. A combo line such as *"돈가스 카레우동"* has one row per dish, all with the line's name and price.
-- **`SalesMenu`** gives each sales menu a durable ID (`food_id` in the API) and can hold an imported whole-menu feature profile.
-- **`MenuLine`** caches how a raw menu line splits into dishes, so each new line is sent to the LLM only once.
+- Two supporting tables are left out of the diagram: **`SalesMenu`** gives each sales menu a durable ID (`food_id` in the API) and can hold an imported whole-menu feature profile, and **`MenuLine`** caches how a raw menu line splits into dishes, so each new line is sent to the LLM only once.
 
 #### 2.2.3 Key Classes
 
@@ -169,11 +138,6 @@ erDiagram
 ```mermaid
 classDiagram
     direction LR
-    class RecommendSession {
-        +session_id
-        +bans
-        +public_state() dict
-    }
     class QuestionEngine {
         <<interface>>
         +start()
@@ -183,21 +147,8 @@ classDiagram
         +undo()
         +snapshot()
     }
-    class RLEngine
-    class DecisionTreeEngine
-    class LLMEngine
-    class MenuServices {
-        <<module>>
-        +get_catalog(date, meal, allergies)
-        +get_store_catalog(meal, allergies)
-    }
-    class Reasons {
-        <<module>>
-        +explain(facts, llm)
-    }
     RecommendSession --> QuestionEngine
-    RecommendSession --> MenuServices
-    RecommendSession --> Reasons
+    RecommendSession --> MenuServices : candidates
     QuestionEngine <|.. RLEngine
     QuestionEngine <|.. DecisionTreeEngine
     QuestionEngine <|.. LLMEngine
@@ -207,65 +158,29 @@ classDiagram
 ```mermaid
 classDiagram
     direction LR
-    class MetchuApp {
-        StartScreen
-        SettingsScreen
-        QuestionScreen
-        ResultScreen
-    }
-    class RecommendViewModel {
-        +LiveData session
-        +LiveData loading
-        +LiveData error
-        +reasons
-    }
-    class RecommendRepository
-    class ApiService {
-        <<interface>>
-    }
-    class SettingsStore
-    class AllergyStore
-    class LocationSource
-    MetchuApp --> RecommendViewModel : observes
-    MetchuApp --> SettingsStore
-    MetchuApp --> AllergyStore
-    MetchuApp --> LocationSource
+    ComposeScreens --> RecommendViewModel : observes
     RecommendViewModel --> RecommendRepository
     RecommendRepository --> ApiService
 ```
 
-**Session state machine.** A session asks questions until the engine proposes a menu (`guess`). Turning it down returns to questions or another proposal; undo goes back one step from any state. When no candidate is left, the session is `unavailable`.
+**Session state machine.** A session asks questions until the engine proposes a menu (`guess`). Find another returns to questions or gives another proposal; undo goes back one step from any state. When no candidate is left, the session is `unavailable`. The API also has an accepted `recommendation` step, which the app does not use: the user simply goes to eat.
 
 ```mermaid
 stateDiagram-v2
     direction LR
-    [*] --> Question : start (candidates)
-    [*] --> Unavailable : start (none)
+    [*] --> Question
+    [*] --> Unavailable : no candidates
     Question --> Question : answer
-    Question --> Guess : engine proposes / recommend_now
-    Guess --> Question : feedback(no)
-    Guess --> Guess : feedback(no)
+    Question --> Guess : confident / recommend_now
+    Guess --> Question : Find another
     Guess --> Unavailable : every menu turned down
-    Guess --> Recommendation : feedback(yes)
-    Recommendation --> [*]
 ```
 
 ---
 
 #### 2.2.4 Algorithms & AI Models
 
-Metchu is inspired by adaptive guessing games like [Akinator](https://kr.akinator.com/). All engines work on the same candidates; they differ in how they choose the next question and when they stop.
-
-```mermaid
-flowchart LR
-    S["Raw menu lines<br/>(Siksha, fixed boards, Naver)"] --> P["1. Preprocess<br/>split combos, clean names"]
-    P --> F["2. Tag each dish<br/>33 features, allergens"]
-    F --> DB[("Database")]
-    DB --> C["3. Build candidates<br/>sales menus, meal, allergies, distance"]
-    C --> RL["RL engine"]
-    C --> DT["Decision tree"]
-    C --> LLM["LLM engine<br/>(names only)"]
-```
+Metchu is inspired by adaptive guessing games like [Akinator](https://kr.akinator.com/). Menus are tagged offline (1), filtered into candidates per session (2), and then one engine (3–5) chooses questions over the same candidates; the engines differ in how they choose the next question and when they stop.
 
 ##### 1. Menu pipeline and dish features (`menus`)
 - **Preprocessing.** Each raw line is resolved into dishes: combos are split (*"돈가스 카레우동"* → 돈까스, 카레우동), prefixes like *"즉석"* are dropped, and non-meal notes are removed. Human overrides and a reviewed catalog come first, then the `MenuLine` cache, and only unseen lines go to the LLM. 구시아푸드마켓, which Siksha does not list, comes from a fixed board in the repository. Restaurants near 서울대입구역 and 낙성대역 come from a Naver Place snapshot and go through the same rules.
