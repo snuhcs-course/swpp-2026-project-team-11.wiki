@@ -21,8 +21,6 @@
 
 ## 2026-11-02
 
-Heuristic evaluation in class. We also ran Claude on the app with the HE criteria and picked what to fix first: loading feedback, the allergy chip that shifts when picked, zero results whenever an allergy is chosen, the top-right button that changes meaning, and the meal choice that resets.
-
 * Bonjae Ku
     * ✅ Yesterday: map API and distance cutoff PRs merged
     * 🔧 Today: allergy filter; fetch menus from restaurants outside campus; start language selection and recommendation reasons
