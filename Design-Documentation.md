@@ -136,8 +136,18 @@ erDiagram
 
 **Backend**
 ```mermaid
+%%{init: {"class": {"hideEmptyMembersBox": true}}}%%
 classDiagram
     direction LR
+    class RecommendSession {
+        +session_id
+        +engine: QuestionEngine
+        +banned_foods, banned_groups
+        +answer(question_id, answer_id)
+        +ban(food_id, food_group, banned)
+        +reason()
+        +public_state() dict
+    }
     class QuestionEngine {
         <<interface>>
         +start()
@@ -146,6 +156,23 @@ classDiagram
         +recommend_now()
         +undo()
         +snapshot()
+    }
+    class RLEngine {
+        -world: shared policy arrays
+        -answers, rejected
+    }
+    class DecisionTreeEngine {
+        -model: IntentModel
+        -preference: PreferencePlanner
+    }
+    class LLMEngine {
+        -llm
+        -config
+    }
+    class MenuServices {
+        <<module>>
+        +get_catalog(date, meal, allergies)
+        +get_store_catalog(meal, allergies)
     }
     RecommendSession --> QuestionEngine
     RecommendSession --> MenuServices : candidates
@@ -156,9 +183,42 @@ classDiagram
 
 **Android**
 ```mermaid
+%%{init: {"class": {"hideEmptyMembersBox": true}}}%%
 classDiagram
     direction LR
-    ComposeScreens --> RecommendViewModel : observes
+    class Screens {
+        <<Compose>>
+        Start, Settings, Question, Result
+    }
+    class RecommendViewModel {
+        +session: LiveData
+        +loading: LiveData
+        +error: LiveData
+        +start()
+        +answer(answerId)
+        +feedback(accepted)
+        +undo()
+        +ban(ban, banned)
+    }
+    class RecommendRepository {
+        -api: ApiService
+        +createSession()
+        +answer()
+        +feedback()
+        +reason()
+        +menu(restaurant)
+    }
+    class ApiService {
+        <<interface>>
+        +createSession()
+        +answer()
+        +feedback()
+        +undo()
+        +ban()
+        +reason()
+        +menu()
+    }
+    Screens --> RecommendViewModel : observes
     RecommendViewModel --> RecommendRepository
     RecommendRepository --> ApiService
 ```
