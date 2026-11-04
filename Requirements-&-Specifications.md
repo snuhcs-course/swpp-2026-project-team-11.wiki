@@ -9,6 +9,7 @@
 | 1.2 | 2026-10-07 | Added the MVP 2 LLM question engine: scope, user story US-11 and LLM failure handling |
 | 1.3 | 2026-10-23 | Iteration 2: engine choice on the Start screen, no fixed question limit, set menus, daily menu updates, engine comparison, access from other networks |
 | 1.4 | 2026-11-04 | Iteration 3: rewrote the abstract, scope and user stories around the current app (RL engine as default, restaurants near the stations, allergies, Korean, map, reasons, bans); fixed the five UAT user stories; replaced the Iteration 1 wireframe with the redesigned screens |
+| 1.5 | 2026-11-04 | Replaced the screen-flow diagram with a wireframe built from emulator captures; renumbered the screen and failure tables to match it |
 
 ## 2. Project Abstract
 
@@ -135,48 +136,26 @@ As a member of a group, I want to join a shared session on my phone, so that we 
 
 ## 7. User Interface Requirements
 
-The screens were redesigned in Iteration 3. The diagram shows each screen, the user input that moves between them (arrows) and the failure cases (dashed).
+The screens were redesigned in Iteration 3. The wireframe below is built from captures of the app on an Android emulator (English, the 2026-11-02 lunch menu, RL engine). Black arrows are user input, grey arrows go back, and the red row shows the failure cases. Under each screen is what the user can do there.
 
-```mermaid
-flowchart TD
-    L["First launch<br/>1 Language"] -->|"tap 한국어 / English"| A["2 Allergies"]
-    A -->|"tap Next"| S
-    S["3 Start<br/>Let's find your [lunch] [nearby] today"]
-    S -->|"tap the gear"| G["4 Settings<br/>allergies, engine"]
-    G -->|"tap ‹"| S
-    S -->|"tap Start"| Q["5 Question<br/>past answers, current question, slider"]
-    Q -->|"pick an answer"| Q
-    Q -->|"pick an answer / tap Recommend now"| R["6 Result<br/>menu, map, reason, places"]
-    Q -->|"tap ‹ or a past question"| Q
-    R -->|"tap Find another"| Q
-    R -->|"tap Find another"| R
-    R -->|"tap a place's menu icon"| M["7 Cafeteria menu sheet"]
-    M -->|"tap the handle"| R
-    R -->|"tap ‹"| Q
-    Q -->|"tap home"| S
-    R -->|"tap home"| S
-    S -->|"tap Resume"| Q
-    S -.->|"no menu, nothing allergy-safe"| U["8 Nothing to recommend"]
-    R -.->|"every menu turned down"| U
-    U -->|"tap ‹"| S
-    S -.->|"request fails"| E["9 Error banner<br/>over the current screen"]
-    Q -.->|"request fails"| E
-    R -.->|"request fails"| E
-    E -->|"tap Try again"| E
-```
+[[images/wireframe-i3.png]]
 
 ### 7.1 Screens
 
-| Screen | Purpose | What the user can do | What is not allowed |
-|---|---|---|---|
-| 1 Language, 2 Allergies | First launch only. Set the language and allergies, then a tip shows where both change later | Pick a language; pick any allergens and tap Next; ‹ back to Language | Skipping the language |
-| 3 Start | Choose the meal and the distance, and begin | Tap the meal word (Breakfast, Lunch, Dinner, All day) or the distance word (nearby, anywhere); tap Start; the globe changes the language, the gear opens Settings; Resume returns to a session left with home | Starting with no meal or distance: one of each is always chosen. The meal defaults to the next one by the clock |
-| 4 Settings | Allergies and the question engine | Toggle allergen chips; pick RL or Decision tree; ‹ keeps the choices | Picking LLM (shown, disabled) |
-| 5 Question | Answer one question | Drag along the slider or tap one of five circles, or "I'm not sure"; ‹ undoes; tapping a past question goes back to it; Recommend now (after one answer); home | Free-text answers; Recommend now before the first answer |
-| 6 Result | Show the proposal and where to get it | Find another; ‹; tap a place to move the map to it; open a place's menu; "Don't suggest …"; switch between the menus shown so far | Accepting a menu explicitly: the user simply goes to eat |
-| 7 Cafeteria menu | Everything that place serves at that meal | Scroll; tap or drag the handle to close | Picking a menu from the list |
-| 8 Nothing to recommend | Explain why no menu can be proposed | ‹ to the Start screen | Anything else |
-| 9 Error banner | Explain a failed request without losing the screen underneath | Try again (when it may help); keep using the screen | Nothing extra is blocked |
+| # | Screen | Purpose | What the user can do | What is not allowed |
+|---|---|---|---|---|
+| 1–4 | Language, Allergies, Tip, Location | First launch only: set the language and allergies, show where both change later, and explain location before the system prompt | Pick a language; pick any allergens and tap Next (Back returns); close the tip; Continue or Not now | Skipping the language |
+| 5 | Start | Choose the meal and the distance, and begin | Tap the meal or distance word; tap Start; the globe changes the language, the gear opens Settings | Starting with no meal or distance: one of each is always set. The meal defaults to the next one by the clock |
+| 6 | Meal / distance | Pick one option | Breakfast, Lunch, Dinner; Nearby (10-minute walk) or Anywhere | Picking more than one |
+| 7 | Settings | Allergies and the question engine | Toggle allergen chips; pick RL or Decision tree; Back keeps the choices | Picking LLM (shown, disabled) |
+| 8–9 | Question | Answer one question | Tap one of five circles or drag the slider, or "I'm not sure"; Back undoes; tap a past question to go back to it; Recommend now (after one answer); home | Free-text answers; Recommend now before the first answer |
+| 10–11 | Result | Show the proposal and where to get it | Find another; Back; tap a place to move the map; open a place's menu; "Don't suggest"; switch between the menus shown so far | Accepting explicitly: the user simply goes to eat |
+| 12 | Cafeteria menu | Everything that place serves at that meal | Scroll; tap or drag the handle to close | Picking a menu from the list |
+| 13 | Don't suggest | Leave a menu or its food group out of the rest of the session | Undo | Keeping the ban into a new session |
+| 14 | Resume | Return to a session left with home | Resume, or Start for a new session | — |
+| F1 | Nothing to recommend | Explain why no menu can be proposed | Back to Start | Anything else |
+| F2 | Request failed | Explain a failed request without losing the screen underneath | Try again; keep using the screen | Nothing extra is blocked |
+| F3 | Session lost | The server no longer has the session | Start again | — |
 
 While a request is running, the tapped control stays highlighted and further taps are ignored. A request longer than 0.3 s shows a spinner.
 
@@ -184,12 +163,12 @@ While a request is running, the tapped control stays highlighted and further tap
 
 | Situation | What the user sees | What the user can do |
 |---|---|---|
-| No menu for the chosen meal | Screen 8: "There is no lunch menu for today yet. Try another meal." | ‹ and choose another meal |
-| No menu free of the user's allergens | Screen 8: "No lunch dish today is confirmed to be free of the allergies you chose." | Check Settings or try another meal |
-| Every menu turned down | Screen 8: "You've seen every dish on today's menu. Start over to see them again." | ‹ to the Start screen |
-| Location not allowed | Start map centered on campus; "nearby" cannot filter, so every restaurant is listed with a note | Allow location from the prompt later |
-| Server unreachable | Banner: "You can try again once the server is reachable." | Try again |
-| Server error | Banner: "The server couldn't handle that. You can try again." | Try again |
-| Selected engine unavailable | Banner on the Start screen, no Try again | Choose another engine in Settings |
-| Session lost on the server (e.g. restart) | Start screen: "The session ended on the server. You can start again." | Start |
+| No menu for the chosen meal | F1: "There is no lunch menu for today yet. Try another meal." | Back and choose another meal |
+| No menu free of the user's allergens | F1: "No lunch dish today is confirmed to be free of the allergies you chose." | Check Settings or try another meal |
+| Every menu turned down | F1: "You've seen every dish on today's menu. Start over to see them again." | Back to Start |
+| Location not allowed | Maps center on campus; "Nearby" cannot filter, so every restaurant is listed with a note | Allow location from the prompt later |
+| Server unreachable | F2: "You can try again once the server is reachable." | Try again |
+| Server error | F2: "The server couldn't handle that. You can try again." | Try again |
+| Selected engine unavailable | Banner on Start, no Try again | Choose another engine in Settings |
+| Session lost on the server (e.g. restart) | F3: Start with "The session ended on the server. You can start again." | Start |
 | The reason cannot be written | The reason line is left out; the rest of the result is unchanged | Nothing needed |
