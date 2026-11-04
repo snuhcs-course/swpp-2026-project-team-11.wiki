@@ -136,7 +136,7 @@ As a member of a group, I want to join a shared session on my phone, so that we 
 
 ## 7. User Interface Requirements
 
-The screens were redesigned in Iteration 3. The wireframe below is built from captures of the app on an Android emulator (English, the 2026-11-02 lunch menu, RL engine). Black arrows are user input, grey arrows go back, and the red row shows the failure cases. Under each screen is what the user can do there.
+The screens were redesigned in Iteration 3. The wireframe below is built from captures of the app on an Android emulator (English, the 2026-11-02 lunch menu, RL engine). Black arrows are user input, grey arrows go back, and the red row shows the failure cases. The tables below say what each screen allows.
 
 [[images/wireframe-i3.png]]
 
@@ -145,14 +145,14 @@ The screens were redesigned in Iteration 3. The wireframe below is built from ca
 | # | Screen | Purpose | What the user can do | What is not allowed |
 |---|---|---|---|---|
 | 1–4 | Language, Allergies, Tip, Location | First launch only: set the language and allergies, show where both change later, and explain location before the system prompt | Pick a language; pick any allergens and tap Next (Back returns); close the tip; Continue or Not now | Skipping the language |
-| 5 | Start | Choose the meal and the distance, and begin | Tap the meal or distance word; tap Start; the globe changes the language, the gear opens Settings | Starting with no meal or distance: one of each is always set. The meal defaults to the next one by the clock |
-| 6 | Meal / distance | Pick one option | Breakfast, Lunch, Dinner; Nearby (10-minute walk) or Anywhere | Picking more than one |
+| 5 | Meal / distance | Pick one option | Breakfast, Lunch, Dinner; Nearby (10-minute walk) or Anywhere | Picking more than one |
+| 6 | Start | Choose the meal and the distance, and begin | Tap the meal or distance word; tap Start; the globe changes the language, the gear opens Settings | Starting with no meal or distance: one of each is always set. The meal defaults to the next one by the clock |
 | 7 | Settings | Allergies and the question engine | Toggle allergen chips; pick RL or Decision tree; Back keeps the choices | Picking LLM (shown, disabled) |
-| 8–9 | Question | Answer one question | Tap one of five circles or drag the slider, or "I'm not sure"; Back undoes; tap a past question to go back to it; Recommend now (after one answer); home | Free-text answers; Recommend now before the first answer |
-| 10–11 | Result | Show the proposal and where to get it | Find another; Back; tap a place to move the map; open a place's menu; "Don't suggest"; switch between the menus shown so far | Accepting explicitly: the user simply goes to eat |
-| 12 | Cafeteria menu | Everything that place serves at that meal | Scroll; tap or drag the handle to close | Picking a menu from the list |
-| 13 | Don't suggest | Leave a menu or its food group out of the rest of the session | Undo | Keeping the ban into a new session |
-| 14 | Resume | Return to a session left with home | Resume, or Start for a new session | — |
+| 8 | Resume | Return to a session left with home | Resume, or Start for a new session | — |
+| 9 | Question | Answer one question | Tap one of five circles or drag the slider, or "I'm not sure"; Back undoes; tap a past question to go back to it; Recommend now (after one answer); home | Free-text answers; Recommend now before the first answer |
+| 10 | Result | Show the proposal and where to get it | Find another; Back; tap a place to move the map; open a place's menu; "Don't suggest"; switch between the menus shown so far | Accepting explicitly: the user simply goes to eat |
+| 11 | Cafeteria menu | Everything that place serves at that meal | Scroll; tap or drag the handle to close | Picking a menu from the list |
+| 12 | Don't suggest | Leave a menu or its food group out of the rest of the session | Undo | Keeping the ban into a new session |
 | F1 | Nothing to recommend | Explain why no menu can be proposed | Back to Start | Anything else |
 | F2 | Request failed | Explain a failed request without losing the screen underneath | Try again; keep using the screen | Nothing extra is blocked |
 | F3 | Session lost | The server no longer has the session | Start again | — |
