@@ -60,6 +60,71 @@ Iteration 3 kickoff meeting.
 - UI: one start screen with meal, menu mode and distance remembered between sessions; a result screen with a map and a list of restaurants.
 - Assignments: UI/UX before the heuristic evaluation (Seungho), harness for coding agents and the decision tree upgrade (Mingyu), general menu mode (Shinseo), map service and distance feature (Bonjae), human evaluation (everyone).
 
+# Iteration 2
+
+## 2026-10-23 (Iteration 2 review)
+
+Iteration 2 review meeting.
+
+- Done: switched the LLM API to OpenRouter and tuned the prompt to stop duplicate questions (Seungho); daily school menu preprocessing and DB migration from local to the server (Shinseo); refined the feature extractor and documented it (Mingyu, Bonjae); unit tests for `DecisionTreeEngine` and the LLM engine (Bonjae).
+- All planned PRs (LLM engine prompt & API, DB migration, feature extractor, QuestionEngine tests) are reviewed and merged.
+- Unplanned work: backend tests with pytest, serving the API through a Cloudflare Tunnel, `AGENTS.md` for coding agents, choosing the menu LLM (Bonjae).
+- On hold: human evaluation of the feature extractor. Move it to the next iteration with the human evaluation of both engines.
+- Midterm presentation done on 10/19.
+- Metrics: 24 tasks done of 22 planned (TM 1.09), PHM 1.15, load factor 1.21. Remaining work is 87.3 hrs against 64.5 planned, so the next iteration needs a smaller scope.
+- Updated the requirements, design and testing documents.
+- Next: iteration 3 kickoff on 10/26.
+
+## 2026-10-16
+
+- Bonjae Ku
+  - ✅ Yesterday: reviewed the DB migration PR
+  - 🔧 Today: run the backend tests with pytest; serve the API through a Cloudflare Tunnel; add `AGENTS.md` for coding agents
+  - ⚠️ Blockers:
+- Mingyu Lee
+  - ✅ Yesterday: decision tree algorithm design document
+  - 🔧 Today: refine the feature extractor
+  - ⚠️ Blockers:
+- Seungho Lee
+  - ✅ Yesterday:
+  - 🔧 Today: switch the LLM API to OpenRouter; prompt engineering to prevent duplicate questions; open the LLM question engine PR
+  - ⚠️ Blockers:
+- Shinseo Kim
+  - ✅ Yesterday: DB migration PR merged
+  - 🔧 Today: help refine the feature extractor
+  - ⚠️ Blockers:
+
+## 2026-10-13
+
+- Bonjae Ku
+  - ✅ Yesterday: Iteration 2 kickoff meeting
+  - 🔧 Today: review the DB migration PR
+  - ⚠️ Blockers:
+- Mingyu Lee
+  - ✅ Yesterday: Iteration 2 kickoff meeting
+  - 🔧 Today: update the design document on the decision tree algorithm
+  - ⚠️ Blockers:
+- Seungho Lee
+  - ✅ Yesterday: Iteration 2 kickoff meeting
+  - 🔧 Today: look into moving the LLM API to OpenRouter
+  - ⚠️ Blockers:
+- Shinseo Kim
+  - ✅ Yesterday: Iteration 2 kickoff meeting
+  - 🔧 Today: daily school menu preprocessing; migrate the DB from local to the server; open the DB migration PR
+  - ⚠️ Blockers:
+
+## 2026-10-12 (Iteration 2 kickoff)
+
+Iteration 2 kickoff meeting.
+
+- Iteration 1 leftover: the local DB PR is on hold. Replace it with a migration of the DB from local to the server.
+- LLM engine: move the API to OpenRouter and fix duplicate questions with prompt engineering.
+- Decision tree engine: refine the feature extractor and update the design document on the decision tree algorithm.
+- Testing: evaluate the feature extractor and unit-test both question engines.
+- Midterm presentation on either 10/21 or 10/26.
+- Assignments: OpenRouter API and prompt engineering, PM (Seungho); daily menu preprocessing and DB migration (Shinseo); decision tree design document and feature extractor (Mingyu); feature extractor evaluation, engine tests and feature extractor documentation (Bonjae).
+
+
 # Iteration 1
 
 ## 2026-10-08
