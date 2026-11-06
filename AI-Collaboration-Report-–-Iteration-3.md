@@ -17,7 +17,6 @@
 - Merging: people merged every PR except #16 and #19, which agents merged when told to.
 - Real-phone testing and design decisions (Seungho, Mingyu).
 - Accounts, billing, keys and the APK submission (Shinseo, Mingyu).
-- P21 ratings, except Bonjae's (§6).
 
 ## 2. 💬 Prompt History
 
@@ -53,7 +52,6 @@ All prompts, quoted verbatim, are on [[AI Collaboration Report – Iteration 3 �
 ## 6. ✋ Manual Fixes and Why
 
 - No session shows code edited by hand. Keys went into settings by hand, to keep them out of chat.
-- At Bonjae's request, Claude pre-filled Bonjae's two feature-review workbooks (5 X marks, log 220–222). Bonjae reported checking every row and kept all five marks. They count as Bonjae's ratings, with an anchoring caveat (`1425380`, [review README](https://github.com/snuhcs-course/swpp-2026-project-team-11/blob/91e328d/feature_benchmark_results/2026-11-02-review/README.md)).
 - Mingyu rated by hand but overwrote the values instead of marking X; the collector converted the differences to X marks.
 
 ## 📌 Takeaway for Iteration 4
