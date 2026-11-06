@@ -11,6 +11,7 @@
 | 1.4 | 2026-11-04 | Iteration 3: rewrote the abstract, scope and user stories around the current app (RL engine as default, restaurants near the stations, allergies, Korean, map, reasons, bans); fixed the five UAT user stories; replaced the Iteration 1 wireframe with the redesigned screens |
 | 1.5 | 2026-11-04 | Replaced the screen-flow diagram with a wireframe built from emulator captures; renumbered the screen and failure tables to match it |
 | 1.6 | 2026-11-04 | Competitive landscape: named the competitors, added Siksha, and stated how Metchu! differs |
+| 1.7 | 2026-11-06 | Replaced the five UAT stories with the six key stories presented at the Iteration 3 TA meeting (final) and linked them to US-1 to US-13 |
 
 ## 2. Project Abstract
 
@@ -54,40 +55,51 @@ People around SNU decide today with cafeteria menu apps (Siksha), map apps (Nave
 
 ## 5. Functional Requirements
 
-US-1 to US-5 are the **user acceptance test (UAT) stories**, fixed as of Iteration 3. US-1 to US-11 are implemented; US-12 and US-13 are planned.
+The six key stories in Section 5.1 are the **user acceptance test (UAT) stories**. They were presented at the Iteration 3 TA meeting (2026-11-04) and are final; they will not change. Section 5.2 details each requirement as US-1 to US-13 with acceptance criteria. US-1 to US-11 are implemented; US-12 and US-13 are planned.
 
-### 5.1 UAT user stories
+### 5.1 Key user stories for UAT
 
-**US-1. Start a recommendation in one tap** (UAT)
+| Key story | User story | UAT scenario and pass criterion | Implementation status (2026-11-04) | Stories in 5.2 |
+|---|---|---|---|---|
+| **1. Solo decision** | As a hungry SNU student who cannot decide,<br>I want to answer a few simple questions and get one dish from today's menu,<br>so that I decide quickly without scrolling. | Start → answer the questions → one dish with cafeteria, price, distance and a reason.<br>**Pass:** accepted within 3 proposals and 2 minutes. | Implemented. | US-1, US-2, US-3 |
+| **2. Another menu** | As a user who dislikes the proposed dish,<br>I want another suggestion, a skip, an undo and a restart,<br>so that I never lose the answers I already gave. | "Find another" → a different dish; the rejected one never returns.<br>"Just recommend" → proposes at once.<br>"Back" → previous step. "Start over" → Start screen.<br>**Pass:** all four work within one session. | Implemented (Iter 1).<br>Iter 3: "Find another", "Start over" | US-4, US-6, US-7 |
+| **3. Constraints** | As a user with food allergies,<br>I want to pick my allergens before a session,<br>so that no dish containing them is recommended. | Pick 2 allergens → run a session to the result.<br>**Pass:** no proposed dish contains either allergen. | Implemented (Iter 3): 19 allergens tagged by the LLM.<br>Not done: check of tags.<br>Planned: vegetarian. | US-5 |
+| **4. Nearby restaurants** | As a student off campus,<br>I want the same questions over restaurant menus near 서울대입구역 and 낙성대역,<br>so that I can decide outside the cafeterias too. | Choose "Nearby restaurants", allow location → result shows the restaurant, price and walking distance on the map.<br>**Pass:** result within 7 questions; restaurant within 600 m of 서울대입구역 or 500 m of 낙성대역. | Implemented (Iter 3): Naver Place menus, general-menu mode, map + distance. | US-1, US-3 |
+| **5. Group Mode** | As a member of a group eating together,<br>I want everyone to join one session on their own phones,<br>so that we agree on one dish everyone can eat. | Two testers join one group session, each with a different allergen → both answer.<br>**Pass:** the same dish on both phones, containing neither allergen. | Not started.<br>Planned: Iteration 4. | US-13 |
+| **6. Personalization + context** | As a returning user,<br>I want the app to use my recent picks,<br>so that it starts from what I feel like and asks fewer questions. | After 3 sessions on the same phone, start a new one.<br>**Pass:** yesterday's dish is not proposed first; fewer questions than the first session; "fits today" rated ≥ 4 of 5. | Not started.<br>Planned: Iteration 4 (time + recent picks); weather later. | US-12 |
+
+The slides cite the story numbers of version 1.3 (US-1,2,3 · US-4,7,8,9 · US-5 · US-12 · US-6 · US-13). The last column gives the matching stories in this version. How the UAT is run is in [Testing Documentation, Section 4](Testing-Documentation#4-acceptance-testing).
+
+### 5.2 User stories
+
+**US-1. Start a recommendation in one tap** (implemented)
 As a hungry student, I want to start a recommendation with one tap, so that I can decide without any setup.
 - **Given** it is 12:00 and today's menu has lunch, **when** I tap "Start" on the Start screen, **then** the first question appears, and only menus served at lunch are considered.
 - **Given** I picked "nearby" and the app may use my location, **when** I start, **then** only menus sold within an 800 m straight-line distance (about a 10-minute walk) are considered.
 - **Given** there is no menu for the chosen meal today, **when** I start, **then** the app says there is no menu for that meal yet and suggests another meal.
 
-**US-2. Answer a few adaptive questions** (UAT)
+**US-2. Answer a few adaptive questions** (implemented)
 As an undecided user, I want to answer simple questions one at a time, so that the app narrows down the options for me.
 - **Given** a question is shown, **when** I pick one of "Not at all", "Not really", "Doesn't matter", "A little", "Very much" or "I'm not sure", **then** the app shows either a new question or a proposal.
 - **Given** I answered "I'm not sure", **when** the next step is chosen, **then** no menu is ruled out because of that answer.
 - **Given** I am in a session, **when** a new question is shown, **then** it is never one I already answered in this session.
 
-**US-3. Get one menu and where to get it** (UAT)
+**US-3. Get one menu and where to get it** (implemented)
 As a user, I want one clear proposal with where to get it, so that I can go and eat right away.
 - **Given** the app proposes a menu, **when** the result is shown, **then** I see the menu's name as the restaurant sells it, every place that serves it at that meal with its price, and a map of those places.
 - **Given** the app may use my location, **when** the result is shown, **then** the places are sorted nearest first with their walking distance.
 - **Given** a proposal is shown, **when** its reason is ready, **then** one or two sentences explain how it fits my answers, in the app's language.
 
-**US-4. Find another without starting over** (UAT)
+**US-4. Find another without starting over** (implemented)
 As a user who dislikes the proposal, I want another suggestion, so that my earlier answers are still used.
 - **Given** a menu is proposed, **when** I tap "Find another", **then** that menu is not proposed again in this session and the app shows another proposal or one more question.
 - **Given** I have turned down every menu that is left, **when** I tap "Find another" on the last one, **then** the app says I have seen every menu and offers to start over.
 
-**US-5. Never be offered something I am allergic to** (UAT)
+**US-5. Never be offered something I am allergic to** (implemented)
 As a user with a food allergy, I want to register it once, so that the app never proposes a menu I cannot eat.
 - **Given** I chose "Peanuts" in Settings, **when** I finish any session, **then** no proposed menu has a dish tagged with peanuts, or a dish whose allergens are not known.
 - **Given** no menu for the chosen meal is known to be free of my allergens, **when** I start, **then** the app says so and points me to Settings or another meal.
 - **Given** I open Settings, **when** I look at the allergies, **then** a note says the tags are AI estimates from dish names and that I should confirm a severe allergy with the restaurant.
-
-### 5.2 Other user stories
 
 **US-6. Correct a mistake** (implemented)
 As a user who tapped the wrong answer, I want to undo it, so that I can correct it without starting over.

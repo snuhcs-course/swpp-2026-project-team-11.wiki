@@ -7,6 +7,7 @@
 | 1.0 | 2026-10-23 | Iteration 2: test responsibility and schedule; unit and integration testing plan and first results |
 | 1.1 | 2026-11-06 | Iteration 3: human evaluation (i3-P21) plan, revisions, collection and interim feature review results; user study moved to Iteration 4 |
 | 1.2 | 2026-11-06 | Iteration 3: heuristic evaluation (Week 10) results and areas for improvement |
+| 1.3 | 2026-11-06 | Iteration 3: acceptance testing plan for the in-class UAT on 2026-11-16, from the key stories presented at the TA meeting |
 
 ## 1. Test Responsibility & Schedule
 
@@ -218,7 +219,27 @@ Report: [`report.md`](https://github.com/snuhcs-course/swpp-2026-project-team-11
 
 ## 4. Acceptance Testing
 
-*Plan to be completed in Iteration 3; results in Iteration 4.*
+In-class UAT on 2026-11-16: testers from other teams run key stories 1–6 on that day's live menu. The stories and their pass criteria are fixed in [Requirements & Specifications, Section 5.1](Requirements-&-Specifications#51-key-user-stories-for-uat).
+
+### 4.1 Plan
+
+- **Who:** testers from other teams, on their own phone or an emulator.
+- **What:** key stories 1–6, one session each, no coaching.
+- **Engine:** decision tree / RL by default, LLM optional.
+- **Data:** the server logs questions, latency and proposals; a rating form after each story.
+
+### 4.2 Measured per session
+
+- Pass / fail per story
+- Questions asked, time to decision
+- Proposals until accepted
+- Ratings 1–5: would eat this, reason helpful, ease of use
+
+**Primary metric:** accepted within 3 proposals + time to decision (first pick reported beside it, since the simulated first pick is under 50%).
+
+### 4.3 Results
+
+*To be added after the UAT on 2026-11-16.*
 
 ## 5. Heuristic Evaluation
 
