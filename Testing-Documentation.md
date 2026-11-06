@@ -5,7 +5,7 @@
 | Version | Date | Description |
 |:---:|:---:|---|
 | 1.0 | 2026-10-23 | Iteration 2: test responsibility and schedule; unit and integration testing plan and first results |
-| 1.1 | 2026-11-06 | Iteration 3: human evaluation (i3-P21) plan, revisions, collection and interim results |
+| 1.1 | 2026-11-06 | Iteration 3: human evaluation (i3-P21) plan, revisions, collection and interim feature review results; user study moved to Iteration 4 |
 
 ## 1. Test Responsibility & Schedule
 
@@ -185,7 +185,12 @@ The [results README](https://github.com/snuhcs-course/swpp-2026-project-team-11/
 | Cafeteria | 4 | 80 | 98.2% | 99.4% | large_portion 82.7% | ❌ |
 | General | 3 | 50 | 98.1% | 98.6% | rice 90.3% | ✅ |
 
-- **The cafeteria failure rests on how Mingyu Lee's workbook was converted.** Counting only that tester's changes of 0.3 or more (9 mean marks instead of 27), the cafeteria passes: mean 98.9%, large_portion 93.5%, lowest greasy 91.7%.
+**Why the cafeteria fails: one feature, `large_portion`, at 82.7% against the 85% bar.** Every other feature and both overall accuracies pass.
+
+- **One rater:** all 14 large_portion marks come from one rater, on 14 of their 20 dishes. The three other raters marked none.
+- **Generous portions:** that rater judged portions larger than the LLM did, mostly fried chicken, tonkatsu, fried rice and noodle soups: 0.3–0.4 → 0.5–0.7.
+- **Small gaps:** 8 of the 14 marks are below the 0.3 gap that defines a wrong mean (0.05–0.25). That rater's workbook was converted by counting every changed value as X. Counting only the 6 marks of 0.3 or more, large_portion is 93.5% and the cafeteria passes; the lowest feature is then greasy at 91.7%.
+- **Underneath, the LLM barely varies `large_portion`:** 113 of the 127 cafeteria dishes (89%) get 0.3–0.4. So the feature says little, and its errors depend on how big a rater thinks a usual portion is. The rubric's reference portion is worth revisiting before the next extraction.
 - **Weakest features:**
   - cafeteria: large_portion, rice 90.9%, greasy 91.7%;
   - general: rice 90.3%, korean 93.2%, oily, pork and large_portion 94.3%.
@@ -208,16 +213,7 @@ Report: [`report.md`](https://github.com/snuhcs-course/swpp-2026-project-team-11
   - After each session the tester rates satisfaction from 1 to 5.
 - **Goal:** the simulated benchmark's, fixed before the study: first-pick acceptance ≥ 50% and 15% above the no-question and random baselines (as points and as a ratio).
 
-**Status.**
-
-| Tester | Rounds done |
-|---|---|
-| Shinseo Kim | 4 of 4 (12 sessions, no errors) |
-| Bonjae Ku | in progress |
-| Mingyu Lee | not received |
-| Seungho Lee | not received |
-
-Results follow the collection; they are reported by situation, never aggregated.
+**Status: moved to Iteration 4.** The tooling is in PR #48; Iteration 3 runs only the feature review. Shinseo Kim's 4 rounds (12 sessions) are kept for the study. Results will be reported by situation, never aggregated.
 
 ## 4. Acceptance Testing
 
