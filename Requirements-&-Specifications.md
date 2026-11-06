@@ -65,8 +65,8 @@ The six key stories in Section 5.1 are the **user acceptance test (UAT) stories*
 | **2. Another menu** | As a user who dislikes the proposed dish,<br>I want another suggestion, a skip, an undo and a restart,<br>so that I never lose the answers I already gave. | "Find another" → a different dish; the rejected one never returns.<br>"Just recommend" → proposes at once.<br>"Back" → previous step. "Start over" → Start screen.<br>**Pass:** all four work within one session. | Implemented (Iter 1).<br>Iter 3: "Find another", "Start over" | US-4, US-6, US-7 |
 | **3. Constraints** | As a user with food allergies,<br>I want to pick my allergens before a session,<br>so that no dish containing them is recommended. | Pick 2 allergens → run a session to the result.<br>**Pass:** no proposed dish contains either allergen. | Implemented (Iter 3): 19 allergens tagged by the LLM.<br>Not done: check of tags.<br>Planned: vegetarian. | US-5 |
 | **4. Nearby restaurants** | As a student off campus,<br>I want the same questions over restaurant menus near 서울대입구역 and 낙성대역,<br>so that I can decide outside the cafeterias too. | Choose "Nearby restaurants", allow location → result shows the restaurant, price and walking distance on the map.<br>**Pass:** result within 7 questions; restaurant within 600 m of 서울대입구역 or 500 m of 낙성대역. | Implemented (Iter 3): Naver Place menus, general-menu mode, map + distance. | US-1, US-3 |
-| **5. Group Mode** | As a member of a group eating together,<br>I want everyone to join one session on their own phones,<br>so that we agree on one dish everyone can eat. | Two testers join one group session, each with a different allergen → both answer.<br>**Pass:** the same dish on both phones, containing neither allergen. | Not started.<br>Planned: Iteration 4. | US-13 |
-| **6. Personalization + context** | As a returning user,<br>I want the app to use my recent picks,<br>so that it starts from what I feel like and asks fewer questions. | After 3 sessions on the same phone, start a new one.<br>**Pass:** yesterday's dish is not proposed first; fewer questions than the first session; "fits today" rated ≥ 4 of 5. | Not started.<br>Planned: Iteration 4 (time + recent picks); weather later. | US-12 |
+| **5. Group Mode** | As a member of a group eating together,<br>I want everyone to join one session on their own phones,<br>so that we agree on the restaurant. | Two testers join one group session, each with a different preferences → both answer.<br>**Pass:** the same restaurant on both phones. | Not started.<br>Planned: Iteration 4. | US-13 |
+| **6. Personalization** | As a returning user,<br>I want the app to use my recent picks,<br>so that it starts from what I feel like and asks fewer questions. | After 3 sessions on the same phone, start a new one.<br>**Pass:** yesterday's dish is not proposed first; fewer questions than the first session; "fits today" rated ≥ 4 of 5. | Not started.<br>Planned: Iteration 4 (time + recent picks). | US-12 |
 
 The slides cite the story numbers of version 1.3 (US-1,2,3 · US-4,7,8,9 · US-5 · US-12 · US-6 · US-13). The last column gives the matching stories in this version. How the UAT is run is in [Testing Documentation, Section 4](Testing-Documentation#4-acceptance-testing).
 
@@ -126,13 +126,13 @@ As a user on an unreliable network, I want to be told when something went wrong,
 - **Given** the server cannot be reached, **when** I tap a button that needs it, **then** the screen stays as it was, a banner explains the problem, and I can try again.
 - **Given** a request is still running, **when** I tap again, **then** the tap is ignored and my answer is applied only once.
 
-**US-12. Start from my context** (planned)
-As a returning user, I want the app to take my recent meals, the time and the weather into account, so that I need fewer questions.
+**US-12. Personalization** (planned)
+As a returning user, I want the app to take my personal preferences so that I need fewer questions.
 - **Given** I had noodles for lunch, **when** I start a dinner session, **then** noodle menus start with a lower score.
 
 **US-13. Group Mode** (planned)
-As a member of a group, I want to join a shared session on my phone, so that we agree on one menu that suits everyone.
-- **Given** all members have answered, **when** the result is computed, **then** every member sees the same menu, and it contains none of any member's allergens.
+As a member of a group, I want to join a shared session on my phone, so that we agree on one restaurant that is acceptable to everyone.
+- **Given** all members have answered, **when** the result is computed, **then** every member sees the same restaurant and its menus.
 
 ## 6. Non-functional Requirements
 
