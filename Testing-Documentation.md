@@ -6,6 +6,7 @@
 |:---:|:---:|---|
 | 1.0 | 2026-10-23 | Iteration 2: test responsibility and schedule; unit and integration testing plan and first results |
 | 1.1 | 2026-11-06 | Iteration 3: human evaluation (i3-P21) plan, revisions, collection and interim feature review results; user study moved to Iteration 4 |
+| 1.2 | 2026-11-06 | Iteration 3: heuristic evaluation (Week 10) results and areas for improvement |
 
 ## 1. Test Responsibility & Schedule
 
@@ -219,6 +220,74 @@ Report: [`report.md`](https://github.com/snuhcs-course/swpp-2026-project-team-11
 
 *Plan to be completed in Iteration 3; results in Iteration 4.*
 
-## 5. Alpha & Beta Testing
+## 5. Heuristic Evaluation
+
+**Method.** In the Week 10 class, members of other teams and the TA used the Android app and rated it against Nielsen's ten usability heuristics on the course sheet. Each rating uses a 0–4 severity scale (0 no problem, 1 cosmetic, 2 minor, 3 major, 4 usability catastrophe) and comes with a reason and a suggestion. The ratings, reasons and suggestions are in the [HE sheet](https://docs.google.com/spreadsheets/d/1TZ7SDX9BUymTDk4k9GQtNhZznhc00WdUJvgUUCNTkpc/edit?usp=sharing). Most comments there are in Korean. Below they are paraphrased in English, not quoted.
+
+**Evaluators.** Five sheets are filled in. Round 1: a Team 6 member and the TA. Round 2: members of Team 16, Team 1 and Team 5. The third Round 1 tab and the "Additional Evaluators" tab are empty.
+
+### 5.1 Severity ratings
+
+| Heuristic | Team 6 | TA | Team 16 | Team 1 | Team 5 | Mean | Max |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| Visibility of system status | 1 | 0 | 0 | 0 | 1 | 0.4 | 1 |
+| Match between system and the real world | 1 | 0 | 0 | 0 | 0 | 0.2 | 1 |
+| User control and freedom | 2 | 1 | 0 | 1 | 0 | 0.8 | 2 |
+| Consistency and standards | 0 | 0 | 0 | 3 | 0 | 0.6 | 3 |
+| Error prevention | 1 | 1 | 0 | 0 | 0 | 0.4 | 1 |
+| Recognition rather than recall | 2 | 0 | 0 | 0 | 0 | 0.4 | 2 |
+| Flexibility and efficiency of use | 1 | 0 | 0 | 2 | – | 0.75 | 2 |
+| Aesthetic and minimalist design | 1 | 0 | 1 | 0 | 0 | 0.4 | 1 |
+| Help users recognize, diagnose and recover from errors | 1 | 0 | 0 | 0 | 0 | 0.2 | 1 |
+| Help and documentation | 2 | 0 | 0 | 0 | 0 | 0.4 | 2 |
+
+– = not rated.
+
+- Of 49 ratings, 33 are 0, 11 are 1, 4 are 2 and 1 is 3. No heuristic was rated a catastrophe.
+- The only major rating (3) is Team 1's, under consistency and standards: there are no food photos and no directions.
+- The Team 6 evaluator gave 9 of the 16 non-zero ratings, so the means mostly reflect one person. The TA's two cosmetic ratings have no written reason.
+- In the additional comments, Team 1 also rated a concern 2: whether the app is worth using repeatedly (issue 2 below).
+
+### 5.2 Major issues
+
+Issues raised under several heuristics are merged into one issue. They are ordered by the highest severity given.
+
+| # | Issue | Severity (max) | Raised by | Suggested improvement |
+|:---:|---|:---:|---|---|
+| 1 | **No photos and no directions.** Restaurant apps usually show photos of the food or the place, but the results show only text. The map shows where the restaurant is but gives no route. | 3 | Team 1 (3), Team 16 (1, their only issue) | Show dish or restaurant photos. Add a directions link that opens a map app. |
+| 2 | **Nothing carries over between sessions.** Fixed preferences, such as disliking spicy food, have to be given again every session. There are no favorites, no history and no step that confirms the final choice. Team 1 doubts the app is worth using repeatedly, or that it beats recommending a few dishes at random. | 2 | Team 6 (1), Team 1 (2, and 2 in additional comments), Team 5 (comment, no rating) | Save fixed preferences in a profile and skip those questions. Confirm the final pick and keep it in a history. Add favorites. |
+| 3 | **Back, undo and resume are confusing.** The back button at the top undoes the last answer, which surprised the evaluator. After a recommendation, it is hard to find which answer led to an unwanted dish and to change it. Resuming the questions feels awkward. The app returns to the main screen without asking first. | 2 | Team 6 (2 and 1), Team 1 (1), TA (1, no reason) | Use a separate, labeled undo control instead of the back icon. Allow any earlier answer to be edited from the result. Ask before leaving a session. Try a question panel that collapses and expands. |
+| 4 | **Users lose track of the current state.** On the main screen, the user cannot recall which settings are active. During the questions, the user cannot tell how many questions there are or which one they are on. The main screen is not clearly marked as such. | 2 | Team 6 (2 and 1), Team 5 (1) | Show the active settings (engine, meal, distance) at the top. Show question progress. Add the logo to the main screen. |
+| 5 | **The engine choice is not explained.** Users cannot tell what choosing the decision tree, RL or the LLM means for them. | 2 | Team 6 | Describe each engine's strengths and weaknesses in Settings. |
+
+### 5.3 Other issues (cosmetic)
+
+All of the following were raised by one evaluator, with severity 1 or with no rating.
+
+- Breakfast is offered after breakfast time has passed. Label it as tomorrow's breakfast instead (Team 6).
+- With "Nearby", only a few restaurants come up and the list ends without explanation. Suggest widening the range (Team 6).
+- Opening a recommended restaurant's menu does not put the recommended dish first (Team 6).
+- The allergy setup has no "None" option (Team 6).
+- Requested filters: a distance slider (Team 6); a chosen target location with a radius, a price range, and opening hours (Team 5; the team had already mentioned opening hours).
+- Group the questions into predictable categories, and show images with them (Team 5).
+
+### 5.4 Strengths
+
+- The app follows mobile conventions (Team 6). Team 5 named the 5-point answer scale and the map UI built on Google Maps.
+- Earlier questions and answers stay on screen, so users recognize them instead of recalling them (Team 5). Team 1 found nothing to remember because the app is simple.
+- Error recovery, error prevention, real-world match and minimalist design received no rating above 1.
+- Team 16 found everything very good apart from the photos.
+
+### 5.5 Areas for improvement
+
+These are candidates for Iteration 4. The team decides which to schedule.
+
+1. **Make the result actionable** (issue 1): photos, a directions link, and the recommended dish first in the menu.
+2. **Remember the user** (issue 2): a profile of fixed preferences, a confirmed-pick history, and favorites. Team 1's question about random recommendations is what the engine benchmark's goal tests (first-pick acceptance at least 15% above the random baseline, Section 3.1.2). The Iteration 4 user study should report it.
+3. **Clarify navigation** (issue 3): a separate undo control, editable earlier answers, and a confirmation before leaving a session.
+4. **Show state and explain choices** (issues 4 and 5): active settings, question progress, and engine descriptions in Settings.
+5. **Small fixes** (Section 5.3): the breakfast label, a hint to widen the range, the "None" allergy option, and a distance slider.
+
+## 6. Alpha & Beta Testing
 
 *To be completed in Iteration 5.*
