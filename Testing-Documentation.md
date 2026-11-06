@@ -5,7 +5,7 @@
 | Version | Date | Description |
 |:---:|:---:|---|
 | 1.0 | 2026-10-23 | Iteration 2: test responsibility and schedule; unit and integration testing plan and first results |
-| 1.1 | 2026-11-06 | Iteration 3: human evaluation (i3-P21) plan, revisions, collection and interim feature review results; user study moved to Iteration 4 |
+| 1.1 | 2026-11-06 | Iteration 3: human evaluation (i3-P21) plan, revisions, collection and final feature review results; user study moved to Iteration 4 |
 | 1.2 | 2026-11-06 | Iteration 3: heuristic evaluation (Week 10) results and areas for improvement |
 | 1.3 | 2026-11-06 | Iteration 3: acceptance testing plan for the in-class UAT on 2026-11-16, from the key stories presented at the TA meeting |
 
@@ -144,7 +144,7 @@ The tools are the feature extraction benchmark (PR #13) and the engine benchmark
 
 ### 3.1 Human evaluation (i3-P21)
 
-Owner: Bonjae Ku. Code and data: PR #48 (branch `feat/i3-p21-human-eval`, not merged yet). Testers: Bonjae Ku, Shinseo Kim, Mingyu Lee, Seungho Lee. Deadline 2026-11-06. **Status: interim** (2026-11-06); the results below change when the remaining files arrive.
+Owner: Bonjae Ku. Code and data: PR #48 (branch `feat/i3-p21-human-eval`, not merged yet). Testers: Bonjae Ku, Shinseo Kim, Mingyu Lee, Seungho Lee. Deadline 2026-11-06. **Status: feature review complete** (2026-11-06); user study moved to Iteration 4.
 
 #### 3.1.1 Feature extraction review
 
@@ -171,21 +171,21 @@ Owner: Bonjae Ku. Code and data: PR #48 (branch `feat/i3-p21-human-eval`, not me
 
 The [results README](https://github.com/snuhcs-course/swpp-2026-project-team-11/blob/feat/i3-p21-human-eval/feature_benchmark_results/2026-11-02-review/README.md) lists each version.
 
-**Collection** (2026-11-06; 7 of 8 workbooks):
+**Collection** (2026-11-06; all 8 workbooks):
 
 | Tester | Cafeteria | General | Notes |
 |---|---|---|---|
 | Shinseo Kim | 20 | 17 | As filled |
 | Seungho Lee | 20 | 16 | As filled |
-| Mingyu Lee | 20 (converted) | not received | Overwrote values instead of marking. Every changed value was counted as X (34), and the tester's values were kept in the comment column. |
+| Mingyu Lee | 20 (converted) | 16 (converted) | Overwrote values instead of marking. Every changed value was counted as X (cafeteria 34, general 10), and the tester's values were kept in the comment column. |
 | Bonjae Ku | 20 | 17 | Pre-filled by Claude Code, then checked by Bonjae Ku, who kept all 5 marks. Counted as Bonjae Ku's ratings; anchoring on the AI's marks is possible. |
 
-**Interim results**:
+**Results**:
 
 | Source | Testers | Dishes | Mean accuracy | Std accuracy | Lowest feature (mean) | Pass |
 |---|:---:|:---:|:---:|:---:|---|:---:|
 | Cafeteria | 4 | 80 | 98.2% | 99.4% | large_portion 82.7% | ❌ |
-| General | 3 | 50 | 98.1% | 98.6% | rice 90.3% | ✅ |
+| General | 4 | 66 | 98.2% | 98.9% | large_portion 90.5% | ✅ |
 
 **Why the cafeteria fails: one feature, `large_portion`, at 82.7% against the 85% bar.** Every other feature and both overall accuracies pass.
 
@@ -195,10 +195,10 @@ The [results README](https://github.com/snuhcs-course/swpp-2026-project-team-11/
 - **Underneath, the LLM barely varies `large_portion`:** 113 of the 127 cafeteria dishes (89%) get 0.3–0.4. So the feature says little, and its errors depend on how big a rater thinks a usual portion is. The rubric's reference portion is worth revisiting before the next extraction.
 - **Weakest features:**
   - cafeteria: large_portion, rice 90.9%, greasy 91.7%;
-  - general: rice 90.3%, korean 93.2%, oily, pork and large_portion 94.3%.
+  - general: large_portion 90.5% (above the bar), rice 92.7%, korean 93.9%.
   - rice errors include rice cakes (떡) scored as cooked rice.
-- **Hard dishes score like the others** (cafeteria 98.2% vs 98.2%; general 98.8% vs 97.9%). The signals pick out ambiguous values, not the values people call wrong.
-- **Testers differ a lot.** X on means per 20 cafeteria dishes ranged from 2 to 27. With no shared dishes, this cannot be separated from differences between their dishes.
+- **Hard dishes score like the others** (cafeteria 98.2% vs 98.2%; general 98.5% vs 98.1%). The signals pick out ambiguous values, not the values people call wrong.
+- **Testers differ a lot.** X on means per 20 cafeteria dishes ranged from 2 to 27, and per 16-17 general dishes from 3 to 18. With no shared dishes, this cannot be separated from differences between their dishes.
 
 Report: [`report.md`](https://github.com/snuhcs-course/swpp-2026-project-team-11/blob/feat/i3-p21-human-eval/feature_benchmark_results/2026-11-02-review/report.md), made with `python manage.py report_feature_review --reviews …/*.xlsx`.
 
