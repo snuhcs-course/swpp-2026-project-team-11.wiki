@@ -1,5 +1,26 @@
 # Iteration 3
 
+## 2026-11-06 (Iteration 3 review)
+
+Iteration 3 review meeting.
+
+- Done: harness for coding agents and the feature-only RL engine over sales menus (Mingyu); UI/UX prototype, the Compose app and a UI refresh (Seungho); general menu mode, the switch of the integration branch to `main`, and the shared DB with nearby restaurant menus and allergen tags (Shinseo); Google map with distances and a distance cutoff, allergy filter, menus outside campus, language selection and recommendation reasons (Bonjae).
+- On hold: the decision tree upgrade (P12–P14) and the question wording polish. Human evaluation (P21): the feature review is complete and the user study moves to Iteration 4.
+- Feature review ([Testing Documentation, Section 3.1.1](Testing-Documentation#311-feature-extraction-review)): general menus pass; the cafeteria fails on one feature, `large_portion` (82.7% against the 85% bar), and the LLM gives 89% of cafeteria dishes nearly the same value for it.
+- Heuristic evaluation feedback ([Testing Documentation, Section 5](Testing-Documentation#5-heuristic-evaluation)):
+  - Five evaluators, 49 ratings: 33 are 0 and none is a catastrophe. Most non-zero ratings come from one evaluator (Team 6).
+  - The only major rating (3): results have no food photos and no directions.
+  - Severity 2: nothing carries over between sessions (fixed preferences, history, favorites), and Team 1 asks whether the app is worth using repeatedly or beats recommending a few dishes at random; back and undo are confusing; users lose track of the active settings and question progress; the engine choice is not explained.
+  - Strengths: mobile conventions, the 5-point answer scale, the Google map, and earlier answers kept on screen.
+  - Candidates for Iteration 4: photos and a directions link, remembering the user, clearer navigation, visible state and engine descriptions, and the small fixes in Section 5.3.
+- Direction discussion:
+  - Proposal: focus on UX, for example a card-based flow, so that answering the questions is more fun.
+  - Seungho: Does the question flow have an advantage over recommending three random restaurants around the current location? For usefulness, he would rather use the latter. He suggested going that way and focusing the user experience on giving useful information.
+  - Shinseo and Bonjae: keep answering questions, since that is the app's identity. They agreed the question flow is not fun. Instead, ask fewer questions to recommend a broad menu, recommend restaurants within it, and implement group mode well.
+- The six key stories for the in-class UAT on 11/16 are fixed in [Requirements & Specifications, Section 5.1](Requirements-&-Specifications#51-key-user-stories-for-uat).
+- Updated the requirements (v1.7), design (v1.7) and testing (v1.3) documents and the AI Collaboration Report for Iteration 3.
+- Next: iteration 4 kickoff on 11/9.
+
 ## 2026-11-03
 
 * Bonjae Ku
