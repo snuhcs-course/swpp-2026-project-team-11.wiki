@@ -12,10 +12,11 @@
 | 1.5 | 2026-11-04 | Replaced the screen-flow diagram with a wireframe built from emulator captures; renumbered the screen and failure tables to match it |
 | 1.6 | 2026-11-04 | Competitive landscape: named the competitors, added Siksha, and stated how Metchu! differs |
 | 1.7 | 2026-11-06 | Replaced the five UAT stories with the six key stories presented at the Iteration 3 TA meeting (final) and linked them to US-1 to US-13 |
+| 1.8 | 2026-11-20 | Iteration 4: Group Mode (US-13 implemented), optional accounts (US-14), price range (US-15); restaurant menus grouped into dish types; bans removed (US-10); UAT story status; new screens, failure cases and non-functional requirements |
 
 ## 2. Project Abstract
 
-Metchu! is a mobile app that helps people around SNU decide what to eat. Instead of scrolling through long lists on delivery or map apps, the user answers a few simple questions such as "Do you feel like something spicy?" on a five-step scale from "Not at all" to "Very much", with "I'm not sure" always available. Each answer narrows down the menus that are actually on sale for that meal, at the SNU cafeterias and at restaurants near 서울대입구역 and 낙성대역, and the app asks another question only while it is likely to change the recommendation. It then proposes one menu, explains in a sentence or two why it fits the answers, and shows where it is served, at what price and how far away on a map. If the user does not like the proposal, "Find another" suggests the next-best menu without starting over, and every step can be undone. Menus that may contain one of the user's allergens are never proposed. The questions are chosen by a reinforcement-learning policy over tagged food features; a decision tree and an LLM engine are kept for comparison. The app runs in English and Korean. Later iterations will add a context-based starting point and Group Mode.
+Metchu! is a mobile app that helps people around SNU decide what to eat. Instead of scrolling through long lists on delivery or map apps, the user answers a few simple questions such as "Do you feel like something spicy?" on a five-step scale from "Not at all" to "Very much", with "I'm not sure" always available. Each answer narrows down the menus that are actually on sale for that meal, at the SNU cafeterias and at restaurants near 서울대입구역 and 낙성대역, within the user's distance and price range. The app asks another question only while it is likely to change the recommendation. It then proposes one menu, explains why it fits the answers, and shows where it is served, at what price and how far away on a map. "Find another" suggests the next-best menu without starting over, and every step can be undone. Menus that may contain one of the user's allergens are never proposed. In Group Mode, friends join one room on their own phones, answer the same questions, and get a restaurant where everyone can eat, with each member's dish. A reinforcement-learning policy chooses the questions; a decision tree is kept for comparison. The app runs in English and Korean; an account is optional.
 
 ### 2.1 Scope
 
@@ -28,8 +29,16 @@ Metchu! is a mobile app that helps people around SNU decide what to eat. Instead
 | Reinforcement-learning (RL) engine, used by default | Iteration 3 |
 | Restaurants near 서울대입구역 and 낙성대역, "nearby" or "anywhere" | Iteration 3 |
 | Allergy filter, English and Korean, first-launch setup | Iteration 3 |
-| Result with a reason, a map and distances, each cafeteria's full menu, "Don't suggest" for the rest of a session | Iteration 3 |
-| Context-based starting point (recent meals, weather, budget), Group Mode | Planned |
+| Result with a reason, a map and distances, each cafeteria's full menu | Iteration 3 |
+| "Don't suggest" for the rest of a session | Iteration 3; removed in Iteration 4 ("Find another" covers it) |
+| Group Mode: rooms with a code, shared questions, a restaurant for everyone, voting, the host's "Find another" | Iteration 4 |
+| Optional accounts: username and password, or Google | Iteration 4 |
+| Price range filter (₩ / ₩₩ / ₩₩₩) | Iteration 4 |
+| Restaurant menus grouped into 267 dish types; a new RL policy over 53 features | Iteration 4 |
+| Faster start and a search animation while the first question loads | Iteration 4 |
+| Walking directions in a map app | In review (PR #61) |
+| Food photos on the result | On hold |
+| Personalization from recent picks (key story 6) | Planned |
 
 The LLM engine works through the API for cafeteria sessions only. Since the app moved to cafeterias and restaurants together, Settings shows it as "Unavailable for now".
 
@@ -51,11 +60,11 @@ People around SNU decide today with cafeteria menu apps (Siksha), map apps (Nave
 | Adaptive questions | X | X | X | O | **O** |
 | Only menus actually on sale today (no hallucination) | O | O | O | X | **O** |
 | Never proposes a menu with the user's allergens | X | X | X | X | **O** |
-| Group decision on individual phones | X | X | X | X | **O** (planned) |
+| Group decision on individual phones | X | X | X | X | **O** |
 
 ## 5. Functional Requirements
 
-The six key stories in Section 5.1 are the **user acceptance test (UAT) stories**. They were presented at the Iteration 3 TA meeting (2026-11-04) and are final; they will not change. Section 5.2 details each requirement as US-1 to US-13 with acceptance criteria. US-1 to US-11 are implemented; US-12 and US-13 are planned.
+The six key stories in Section 5.1 are the **user acceptance test (UAT) stories**. They were presented at the Iteration 3 TA meeting (2026-11-04) and are final; they will not change. Section 5.2 details each requirement as US-1 to US-15 with acceptance criteria. US-12 is planned; US-10 was removed in Iteration 4; the rest are implemented.
 
 ### 5.1 Key user stories for UAT
 
@@ -69,6 +78,12 @@ The six key stories in Section 5.1 are the **user acceptance test (UAT) stories*
 | **6. Personalization** | As a returning user,<br>I want the app to use my recent picks,<br>so that it starts from what I feel like and asks fewer questions. | After 3 sessions on the same phone, start a new one.<br>**Pass:** yesterday's dish is not proposed first; fewer questions than the first session; "fits today" rated ≥ 4 of 5. | Not started.<br>Planned: Iteration 4 (time + recent picks). | US-12 |
 
 The slides cite the story numbers of version 1.3 (US-1,2,3 · US-4,7,8,9 · US-5 · US-12 · US-6 · US-13). The last column gives the matching stories in this version. How the UAT is run is in [Testing Documentation, Section 4](Testing-Documentation#4-acceptance-testing).
+
+**Status on 2026-11-20** (the stories above are unchanged):
+- Stories 1–4: implemented. In Iteration 4 the ban links were removed from story 2; "Find another" covers them.
+- Story 5, Group Mode: implemented in Iteration 4 (rooms, shared questions, voting, the host's "Find another").
+- Story 6, Personalization: not started.
+- UAT on 2026-11-16: stories 1–5 passed for both testers; story 6 was not tested. See [Testing Documentation, Section 4.3](Testing-Documentation#43-results).
 
 ### 5.2 User stories
 
@@ -86,13 +101,13 @@ As an undecided user, I want to answer simple questions one at a time, so that t
 
 **US-3. Get one menu and where to get it** (implemented)
 As a user, I want one clear proposal with where to get it, so that I can go and eat right away.
-- **Given** the app proposes a menu, **when** the result is shown, **then** I see the menu's name as the restaurant sells it, every place that serves it at that meal with its price, and a map of those places.
+- **Given** the app proposes a menu, **when** the result is shown, **then** I see the menu (a cafeteria menu, or a dish type such as 돈까스 for restaurants), every place that serves it at that meal with the name and price it is sold under, and a map of those places.
 - **Given** the app may use my location, **when** the result is shown, **then** the places are sorted nearest first with their walking distance.
 - **Given** a proposal is shown, **when** its reason is ready, **then** one or two sentences explain how it fits my answers, in the app's language.
 
 **US-4. Find another without starting over** (implemented)
 As a user who dislikes the proposal, I want another suggestion, so that my earlier answers are still used.
-- **Given** a menu is proposed, **when** I tap "Find another", **then** that menu is not proposed again in this session and the app shows another proposal or one more question.
+- **Given** a menu is proposed, **when** I tap "Find another", **then** that menu is not proposed again in this session (unless I undo past that tap) and the app shows another proposal or one more question.
 - **Given** I have turned down every menu that is left, **when** I tap "Find another" on the last one, **then** the app says I have seen every menu and offers to start over.
 
 **US-5. Never be offered something I am allergic to** (implemented)
@@ -117,9 +132,8 @@ As an international or Korean student, I want the app in English or Korean, so t
 As a user who wants to compare, I want to see the rest of a cafeteria's menu, so that I can pick something else there.
 - **Given** a proposal lists a cafeteria, **when** I tap its menu icon, **then** a sheet lists what that cafeteria serves at that meal with prices, with the proposed menu highlighted and menus withheld for my allergies left out.
 
-**US-10. Leave out a kind of food** (implemented)
-As a user who keeps getting the same kind of food, I want to rule it out, so that the app stops proposing it.
-- **Given** two of the last three proposals were burgers, **when** I tap "Don't suggest any 버거", **then** no burger is proposed for the rest of this session, even after Back. A new session starts without this ban.
+**US-10. Leave out a kind of food** (removed in Iteration 4)
+Restaurant menus are now proposed as dish types (all 버거 variants are one candidate), so "Find another" already moves past a whole kind of food. The "Don't suggest" links were removed; the UAT found them hard to tell apart from "Find another".
 
 **US-11. Recover from a failed request** (implemented)
 As a user on an unreliable network, I want to be told when something went wrong, so that I do not lose my progress.
@@ -130,28 +144,45 @@ As a user on an unreliable network, I want to be told when something went wrong,
 As a returning user, I want the app to take my personal preferences so that I need fewer questions.
 - **Given** I had noodles for lunch, **when** I start a dinner session, **then** noodle menus start with a lower score.
 
-**US-13. Group Mode** (planned)
+**US-13. Group Mode** (implemented, Iteration 4)
 As a member of a group, I want to join a shared session on my phone, so that we agree on one restaurant that is acceptable to everyone.
-- **Given** all members have answered, **when** the result is computed, **then** every member sees the same restaurant and its menus.
+- **Given** I chose "With friends", **when** I tap "Create a room", **then** I get a 4-digit code and am the host; guests give a name first, signed-in users appear by username.
+- **Given** a room is open with 2–8 members, **when** the host taps "Start · N", **then** every phone shows the same question with a 15-second bar; a member who does not answer counts as "I'm not sure".
+- **Given** all rounds are over (at most 4), **when** the result is shown, **then** every phone shows the same one or two restaurants, each with one dish per member that the member can eat, the member's own row first.
+- **Given** the result is shown, **when** members tap the thumb on a restaurant, **then** every phone shows the vote count, and the most-voted restaurant is marked "Popular" (both when tied).
+- **Given** the result is shown, **when** the host taps "Find another", **then** every phone shows restaurants not shown before; **when** the host taps "Go here", **then** every phone shows "Meet at <restaurant>".
+- **Given** no restaurant has a dish every member can eat, **when** the host starts, **then** the app says so and no question appears.
+
+**US-14. Optional account** (implemented, Iteration 4)
+As a user who joins groups, I want an account, so that my friends see my name in a room.
+- **Given** I am on the account step or in Settings, **when** I sign up with a free username and a valid password, or continue with Google, **then** Settings shows my username.
+- **Given** a username is taken, **when** I sign up with it, **then** "That username is taken." appears and I stay signed out.
+- **Given** I tap "Not now", **when** I use the app, **then** every solo feature works without an account.
+
+**US-15. Stay within my budget** (implemented, Iteration 4)
+As a student on a budget, I want to pick a price range, so that I am only offered menus I can afford.
+- **Given** I picked ₩ (under 8,000원), **when** a menu is proposed, **then** every place listed sells it for under 8,000원; menus without a known price are left out.
+- **Given** nothing is on sale in my range, **when** I start, **then** the app says "No lunch dish today is in the price range you chose" instead of asking questions.
 
 ## 6. Non-functional Requirements
 
 - **Efficiency:** Fewer questions on average than the baseline engine on the same menus. There is no fixed limit; the engine stops when another question is unlikely to change its proposal.
 - **Quality:** First-pick acceptance rate ≥ 50%, and ≥ 15%p above the baseline.
-- **Latency:** The next question or proposal appears within 0.5 s with the RL and decision-tree engines (3 s with the LLM). The reason may arrive later but never blocks the user.
+- **Latency:** The first question appears within 5 s of Start. The next question or proposal appears within 0.5 s with the RL and decision-tree engines (3 s with the LLM). The reason may arrive later but never blocks the user.
+- **Group rounds:** Every phone in a room shows the same question; a round ends when everyone has answered or after 15 s, and the next state reaches every phone within about a second.
 - **Menu freshness:** The day's cafeteria menus are fetched, split into dishes and tagged by 07:00 KST. A failed run is reported, never silently skipped.
-- **Correctness:** A proposal is always a menu on sale for the chosen meal, and never one with the user's allergens or with unknown allergens. A menu the user turned down or banned is not proposed again in the same session.
+- **Correctness:** A proposal is always a menu on sale for the chosen meal, and never one with the user's allergens or with unknown allergens. A menu the user turned down is not proposed again in the same session.
 - **Reliability:** A network failure or an unexpected reply never crashes the app or loses the screen the user was on. A failed LLM call falls back to a fixed question or a template reason.
 - **Consistency:** A repeated or simultaneous tap is applied at most once, and the screen always shows the step the server is on.
 - **Compatibility:** Android 8.0 (API 26) and later; the session survives screen rotation.
 - **Language:** Screens, questions and reasons in English and Korean. Menu and restaurant names in Korean.
-- **Privacy:** No account. Allergies and settings stay on the phone; the location is sent only when a session starts, to filter and sort by distance, and is not saved after the session.
-- **Security:** API keys stay on the server and in GitHub Actions secrets, never in the app or the repository. Only menu names, the questions and the user's answers are sent to an LLM.
+- **Privacy:** An account is optional. Allergies and settings stay on the phone; the location is sent only when a session starts, to filter and sort by distance, and is not saved after the session. In a room, members see each other's names and allergies, never each other's answers, and votes are anonymous counts.
+- **Security:** API keys stay on the server and in GitHub Actions secrets, never in the app or the repository. Only menu names, the questions and the user's answers are sent to an LLM. Passwords are stored as hashes and device tokens as SHA-256 hashes; the token is never logged or backed up to another device. Guessing room codes is limited to 10 tries a minute.
 - **Availability:** The team server runs on an always-on mini PC behind a fixed HTTPS address, so an installed app works on any network.
 
 ## 7. User Interface Requirements
 
-The screens were redesigned in Iteration 3. The wireframe below is built from captures of the app on an Android emulator (English, the 2026-11-02 lunch menu, RL engine). Black arrows are user input, grey arrows go back, and the red row shows the failure cases. The tables below say what each screen allows.
+The screens were redesigned in Iteration 3. The wireframe below is built from captures of the app on an Android emulator (English, the 2026-11-02 lunch menu, RL engine). Black arrows are user input, grey arrows go back, and the red row shows the failure cases. It shows the solo flow of Iteration 3; the Iteration 4 screens (account, price, Group Mode) are described in the tables below, and their captures will be added to the wireframe.
 
 [[images/wireframe-i3.png]]
 
@@ -159,15 +190,20 @@ The screens were redesigned in Iteration 3. The wireframe below is built from ca
 
 | # | Screen | Purpose | What the user can do | What is not allowed |
 |---|---|---|---|---|
-| 1–4 | Language, Allergies, Tip, Location | First launch only: set the language and allergies, show where both change later, and explain location before the system prompt | Pick a language; pick any allergens and tap Next (Back returns); close the tip; Continue or Not now | Skipping the language |
-| 5 | Meal / distance | Pick one option | Breakfast, Lunch, Dinner; Nearby (10-minute walk) or Anywhere | Picking more than one |
-| 6 | Start | Choose the meal and the distance, and begin | Tap the meal or distance word; tap Start; the globe changes the language, the gear opens Settings | Starting with no meal or distance: one of each is always set. The meal defaults to the next one by the clock |
-| 7 | Settings | Allergies and the question engine | Toggle allergen chips; pick RL or Decision tree; Back keeps the choices | Picking LLM (shown, disabled) |
+| 1–4 | Language, Account, Allergies, Tip, Location | First launch only: set the language, optionally sign in, set allergies, show where they change later, and explain location before the system prompt | Pick a language; log in, sign up, continue with Google or "Not now"; pick any allergens and tap Next (Back returns); close the tip; Continue or Not now | Skipping the language |
+| 5 | Meal / distance / price / who | Pick one option | Breakfast, Lunch, Dinner; Nearby (10-minute walk) or Anywhere; any price, ₩, ₩₩ or ₩₩₩ ("?" shows the won ranges); alone or with friends | Picking more than one |
+| 6 | Start | Choose the meal, distance, price and who is eating, and begin | Tap a word in the sentence; tap Start (a map search animation runs while the first question loads); with friends: Create a room or Join with a code; the globe changes the language, the gear opens Settings | Starting with no meal or distance: one of each is always set. The meal defaults to the next one by the clock |
+| 7 | Settings | Account, allergies and the question engine | Log in or sign up, link Google, log out; toggle allergen chips; pick RL or Decision tree; Back keeps the choices | Picking LLM (shown, disabled) |
+| 7a | Account | Log in or sign up | Switch between log in and sign up; continue with Google | An empty or taken username; a password the server rejects (the error shows under the form) |
 | 8 | Resume | Return to a session left with home | Resume, or Start for a new session | — |
 | 9 | Question | Answer one question | Tap one of five circles or drag the slider, or "I'm not sure"; Back undoes; tap a past question to go back to it; Recommend now (after one answer); home | Free-text answers; Recommend now before the first answer |
-| 10 | Result | Show the proposal and where to get it | Find another; Back; tap a place to move the map; open a place's menu; "Don't suggest"; switch between the menus shown so far | Accepting explicitly: the user simply goes to eat |
+| 10 | Result | Show the proposal and where to get it | Find another; Back; tap a place to move the map; open a place's menu; switch between the menus shown so far | Accepting explicitly: the user simply goes to eat |
 | 11 | Cafeteria menu | Everything that place serves at that meal | Scroll; tap or drag the handle to close | Picking a menu from the list |
-| 12 | Don't suggest | Leave a menu or its food group out of the rest of the session | Undo | Keeping the ban into a new session |
+| 12 | Don't suggest | *Removed in Iteration 4* | — | — |
+| G1 | Join | Enter a room code | Type 4 digits on the in-app pad; Join | Joining with fewer than 4 digits (Join stays disabled) |
+| G2 | Lobby | Wait for friends | Share the code; see members and their allergies; host: "Start · N"; Leave room | Starting alone ("Need one more person") |
+| G3 | Group question | Answer the shared question | Answer within 15 s (bar, last 5 s in orange); see who has answered; host: "Recommend now" after the first round; Back asks before leaving | Seeing others' answers; changing an answer; coming back after leaving |
+| G4 | Group result | One or two restaurants with each member's dish | Switch restaurants (chips, map pins); agree with a restaurant (vote); host: "Find another", "Go here"; then every phone shows "Meet at …" | Voting after the host has decided |
 | F1 | Nothing to recommend | Explain why no menu can be proposed | Back to Start | Anything else |
 | F2 | Request failed | Explain a failed request without losing the screen underneath | Try again; keep using the screen | Nothing extra is blocked |
 | F3 | Session lost | The server no longer has the session | Start again | — |
@@ -187,3 +223,9 @@ While a request is running, the tapped control stays highlighted and further tap
 | Selected engine unavailable | Banner on Start, no Try again | Choose another engine in Settings |
 | Session lost on the server (e.g. restart) | F3: Start with "The session ended on the server. You can start again." | Start |
 | The reason cannot be written | The reason line is left out; the rest of the result is unchanged | Nothing needed |
+| Nothing in the chosen price range | F1: "No lunch dish today is in the price range you chose. Try another price range or meal." | Back and choose another range |
+| Wrong room code | "No room is open with this code." on the join screen | Type another code |
+| Too many wrong codes | "Too many wrong codes. Try again in a minute." | Try again after a minute |
+| No restaurant has a dish for every member | "No restaurant has a dish for everyone. Try another meal, distance or price range." | Change the meal, distance or price and start again |
+| Username taken or wrong password | The error under the form | Change the input and try again |
+| Saved account no longer valid | The app signs out at launch and Settings shows "Log in or sign up" | Log in again |

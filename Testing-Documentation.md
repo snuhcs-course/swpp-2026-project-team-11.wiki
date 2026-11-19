@@ -8,6 +8,7 @@
 | 1.1 | 2026-11-06 | Iteration 3: human evaluation (i3-P21) plan, revisions, collection and final feature review results; user study moved to Iteration 4 |
 | 1.2 | 2026-11-06 | Iteration 3: heuristic evaluation (Week 10) results and areas for improvement |
 | 1.3 | 2026-11-06 | Iteration 3: acceptance testing plan for the in-class UAT on 2026-11-16, from the key stories presented at the TA meeting |
+| 1.4 | 2026-11-20 | Iteration 4: owners and CI for the new components; unit and integration results; Group Mode benchmark (frozen cases, criteria and results); RL evaluation status; UAT results |
 
 ## 1. Test Responsibility & Schedule
 
@@ -24,12 +25,17 @@ The author of a feature writes its tests and submits them in the same PR, as a s
 | REST API and sessions | `backend/recommend` | Bonjae Ku, Mingyu Lee (engine integration) |
 | Benchmarks | `backend/question_engines/benchmark`, `backend/menus/features/benchmark` | Bonjae Ku |
 | Android app | `client/` | Bonjae Ku |
+| Personal RL engine and dish-type catalogue (Iteration 4) | `backend/question_engines/rl`, `backend/menus/personal` | Mingyu Lee |
+| Group engine and its benchmark (Iteration 4) | `backend/question_engines/group` | Bonjae Ku |
+| Rooms and group screens (Iteration 4) | `backend/recommend/rooms.py`, `client/…/ui/group` | Seungho Lee, Shinseo Kim |
+| Accounts (Iteration 4) | `backend/accounts`, `client/…/ui/account` | Shinseo Kim |
 
 ### When
 
 | When | What runs | Where |
 |---|---|---|
-| Every PR to `MVP` or `feat/i2-*` that touches `backend/` | All backend tests, in two jobs: "Decision-tree engine tests" (menus, decision tree, API) and "LLM engine tests" | GitHub Actions, Python 3.11 |
+| Every PR to `main` or `feat/i*-*` that touches `backend/` (since Iteration 3; before, `MVP` and `feat/i2-*`) | Backend tests in two jobs: "Decision-tree engine tests" (menus, decision tree, RL, benchmarks, API, accounts) and "LLM engine tests" | GitHub Actions, Python 3.12 with `uv run --isolated --locked` |
+| Every PR that touches `tools/` | Harness tests | GitHub Actions |
 | Before every commit or push | `pytest backend`; also `./gradlew testDebugUnitTest` when `client/` changed | Author's machine |
 | Before merging a PR that changes the screen | On-device UI tests (`connectedDebugAndroidTest`) | Author's machine, emulator or phone |
 | End of each iteration | Everything above, with coverage, recorded in this page | Any team member |
@@ -64,6 +70,8 @@ Integration tests are part of the same suites:
 | Android: ViewModel | `RecommendViewModel` | 80% | All screen logic lives here. |
 | Android: View | `MainActivity` (on device) | 60% | Drawing code; checked by UI tests, not unit tests. |
 
+*Added in v1.4, no existing target changed:* the Iteration 4 components take the target of their layer. The RL and group engines are "Server: engines" (90%), `accounts` and the rooms in `recommend` are "Server: API" (90%), and `GroupViewModel` and `AccountViewModel` are "Android: ViewModel" (80%).
+
 **Scope and exclusions**
 - Server: test files, migrations, `__init__.py`. Entry points (`manage.py`, `env.py`, `asgi.py`, `wsgi.py`) and settings are measured but have no target.
 - Android: generated view-binding classes.
@@ -71,7 +79,7 @@ Integration tests are part of the same suites:
 
 **Commands**
 
-Server (Python 3.11 as in CI; 3.14 also works), from the repository root:
+Server, from the repository root. Since Iteration 4 CI uses Python 3.12 and the lock file (`uv run --isolated --locked python -m pytest backend`); PyTorch (CPU) is now a requirement. With pip:
 
 ```bash
 pip install -r backend/requirements.txt coverage
@@ -94,6 +102,51 @@ cd client
 ```
 
 ### 2.2 Results
+
+#### Iteration 4 (2026-11-20)
+
+Measured on `main` at `23e1e92` (after PR #55; open PRs #61–#63 not included). Server: Python 3.13 venv with `backend/requirements.txt` and the commands above. Android: JDK 21, `./gradlew testDebugUnitTest createDebugUnitTestCoverageReport`.
+
+| Component | Frameworks | Target | Actual | Date | Command / Report |
+|---|---|:---:|:---:|:---:|---|
+| Decision tree engine | pytest, coverage.py | 90% | **94.9%** ✅ | 11/20 | `coverage run … -m pytest backend` |
+| LLM engine | pytest, coverage.py | 90% | **97.3%** ✅ | 11/20 | same |
+| RL engine | pytest, coverage.py | 90% | **87.0%** ❌ | 11/20 | same |
+| Group engine | pytest, coverage.py | 90% | **98.4%** ✅ | 11/20 | same |
+| REST API (`recommend`, incl. rooms) | pytest, coverage.py | 90% | **94.9%** ✅ | 11/20 | same |
+| Accounts (`accounts`) | pytest, coverage.py | 90% | **93.6%** ✅ | 11/20 | same |
+| Menu pipeline (`menus`) | pytest, coverage.py | 80% | **93.6%** ✅ | 11/20 | same |
+| Benchmarks | pytest, coverage.py | 80% | **98.1%** ✅ | 11/20 | same |
+| Android Model (`data.model`, `.network`, `.repository`) | JUnit, MockWebServer, JaCoCo | 80% | **84.1%** ✅ | 11/20 | `./gradlew createDebugUnitTestCoverageReport` |
+| Android ViewModel: `RecommendViewModel` | JUnit, coroutines-test, JaCoCo | 80% | **89.5%** ✅ | 11/20 | same |
+| Android ViewModel: `GroupViewModel` | same | 80% | **82.2%** ✅ | 11/20 | same |
+| Android ViewModel: `AccountViewModel` | same | 80% | **78.0%** ❌ | 11/20 | same |
+| Android View | Espresso, Compose UI test, JaCoCo | 60% | not measured | – | `./gradlew createDebugAndroidTestCoverageReport` |
+
+Server total: 95% of 8,709 statements.
+
+| Suite | Tests | Passed | Failed | Skipped |
+|---|:---:|:---:|:---:|:---:|
+| Backend, `main` `23e1e92` | 744 (+156 subtests) | 744 | 0 | 0 |
+| Android JVM (`testDebugUnitTest`) | 173 | 173 | 0 | 0 |
+| Android on device (latest full run, PR #63 branch, Medium Phone emulator) | 48 | 46 | 2 | 0 |
+
+Short of target, and known failures:
+- **RL engine, 87.0%:** the serving files are covered (`engine.py` 93%, `policy.py` 96%, `neural.py` 100%). `rl/benchmark.py` (32 statements) has no test; to be tested or removed (maintainer: Mingyu Lee).
+- **`AccountViewModel`, 78.0%:** the missed lines are untested error codes (invalid username, weak password, the Google errors), coroutine-cancellation rethrows and the ViewModel factory; the error-code cases are to be added (maintainer: Shinseo Kim).
+- **Android View:** the on-device coverage was not rerun this iteration. The latest full on-device run (PR #63) failed `theLanguagePickedOnTheStartScreenRunsTheSession` and `aSavedLlmChoiceRunsRlAfterRelaunch`. Both pass when run alone, so they depend on test order. The order dependence is to be fixed and the View coverage measured again.
+- **CI gap:** `backend/question_engines/group` is in neither CI job; its tests run only in local `pytest backend`. To be added to the "Decision-tree engine tests" job.
+- On Korean Windows outside Python's UTF-8 mode the backend failed to import; fixed in PR #62 (open).
+
+Evidence:
+
+Server, `main` `23e1e92`:
+
+[[images/coverage-i4-backend.png]]
+
+Android, JVM unit tests (the View packages are covered on device, not here):
+
+[[images/coverage-i4-client-unit.png]]
 
 #### Iteration 2 (2026-10-23)
 
@@ -140,7 +193,7 @@ Android, on-device UI tests:
 
 ## 3. AI Module Testing
 
-The tools are the feature extraction benchmark (PR #13) and the engine benchmark with simulated users (PR #14, first run on the 2026-10-20 lunch menu). The simulated benchmarks' Iteration 3 results are still to be added here. Section 3.1 is the human evaluation, which checks the same two parts with people.
+The tools are the feature extraction benchmark (PR #13) and the engine benchmark with simulated users (PR #14, first run on the 2026-10-20 lunch menu). The simulated benchmarks' Iteration 3 results are still to be added here. Section 3.1 is the human evaluation, which checks the same two parts with people. Iteration 4 adds the Group Mode benchmark (3.2) and the status of the new RL policy (3.3).
 
 ### 3.1 Human evaluation (i3-P21)
 
@@ -217,6 +270,64 @@ Report: [`report.md`](https://github.com/snuhcs-course/swpp-2026-project-team-11
 
 **Status: moved to Iteration 4.** The tooling is in PR #48; Iteration 3 runs only the feature review. Shinseo Kim's 4 rounds (12 sessions) are kept for the study. Results will be reported by situation, never aggregated.
 
+### 3.2 Group Mode benchmark (i4-P3)
+
+Owner: Bonjae Ku. Code: PR #50 (`question_engines/group/evaluation.py`, `benchmark_group`). Run on 2026-11-12 (results `2ddb37d`); cafeteria reports replayed on 2026-11-13 (`41b1867`).
+
+**Plan**
+- **Question:** does one shared question per round find a restaurant as good as separate solo sessions, with fewer questions?
+- **Frozen cases:** `engine_benchmark_results/group-2026-11-10-{cafeteria,general}-shared/cases.json`, committed in `f3c7e07` before the run (seed 20261116).
+  - 3 situations × group sizes 2/4/6/8 × 12 groups = 144 groups per source.
+  - `similar`: targets among each other's ten nearest menus. `conflict`: far-apart targets. `restricted`: one member has a pork, wheat, milk or egg allergy.
+  - Each member wants one target menu.
+- **Menus:** 2026-11-10 lunch from a read-only copy of the live database. Cafeteria: 244 menus at 22 restaurants. General: 6,227 menus at 584 restaurants.
+- **Ground truth:** a member's satisfaction at a restaurant is the best similarity to their target among the menus there they can eat. Regret per member is the gap between the best restaurant's group score and the chosen one's.
+- **Arms**, all on the same answers per member and question:
+  - `group`: this engine.
+  - `separate`: each member's own decision-tree session (≤ 20 questions), combined by the same picks.
+  - `separate_matched`: separate sessions capped at the group's rounds.
+  - `most_menus`: the restaurant with the most menus.
+- **Members:**
+  - Oracle: deterministic, no key.
+  - LLM: the engine benchmark's simulated user, told only the target's name. `openai:gpt-6-luna`, prompt `45d1d4125724`, default temperature.
+- **Pass criteria** (first pick, per situation, never averaged):
+  1. Group questions ≤ 50% of `separate`.
+  2. Group regret − `separate` ≤ .02 per member.
+  3. Group regret < `separate_matched`.
+  4. Group regret < `most_menus`.
+  5. Told-menu similarity > `most_menus`.
+
+  Criteria 1–3 were committed before the first run (`1789bd2`, 11/10). Criteria 4 and 5 were added before the second and third case freezes (criterion 5: `960368c`, 11/11), after earlier engine versions had been judged on earlier case sets. All five predate the final cases (`f3c7e07`, 11/12) and run.
+- **Command** (from `backend/`, with `DATABASE_URL` set to the database copy):
+  ```bash
+  python manage.py benchmark_group --date 2026-11-10 --dir ../engine_benchmark_results/group-2026-11-10-cafeteria-shared   # oracle
+  METCHU_SIMULATOR_MODEL=openai:gpt-6-luna python manage.py benchmark_group … --simulator llm                              # LLM members
+  ```
+
+**Results** (final engine, 48 groups per cell). **LLM members pass 2 of 6 situations; oracle members pass 5 of 6.**
+
+| | Cafeteria similar | Cafeteria conflict | Cafeteria restricted | General similar | General conflict | General restricted |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|
+| LLM members | ❌ (1, 3) | ❌ (1) | ❌ (1) | ❌ (2) | ✅ | ✅ |
+| Oracle members | ✅ | ✅ | ❌ (3) | ✅ | ✅ | ✅ |
+| Questions per group, group / separate (LLM) | 20.0 / 36.9 | 20.0 / 35.8 | 20.0 / 34.3 | 20.0 / 48.0 | 20.0 / 50.9 | 20.0 / 49.6 |
+| Regret per member, group / separate (LLM) | .013 / .007 | .011 / .007 | .009 / .003 | .033 / .009 | .018 / .017 | .014 / .011 |
+
+(n) = failed criterion. Full tables with 95% intervals are in PR #50.
+
+**Failure analysis**
+- **Cafeteria, criterion 1:** LLM members end their own sessions after about 7 questions, while the group always asks 4 rounds. So the group uses 54–58% of the separate questions; regret stays within criterion 2.
+- **General `similar`, criterion 2:** the group loses to separate sessions, more so in larger groups (8 members: .040 against .001). In this model one member's answers say nothing about the others' tastes.
+- **Against `separate_matched`:** with the same number of questions the group is not significantly better; every LLM interval contains 0.
+- **`no_one_unhappy`** (reported, not judged) did not raise the least satisfied member in any situation.
+- Two benchmark bugs were fixed after review and the cafeteria reports replayed from cached answers (no new calls); no verdict changed.
+
+**Changed settings:** these results use the 33-feature v2 data of 2026-11-10. Since PR #60 (2026-11-18), the group engine runs on the 53-feature v3 schema; the benchmark has not been rerun on it.
+
+### 3.3 Personal RL policy (i4-P19)
+
+The RL engine was replaced in Iteration 4 (Design Documentation 2.2.4, item 3). Its only reported number is the training-window score of the selected checkpoint (−11.87). That score comes from synthetic users during training; it is not an evaluation on frozen cases, and not human satisfaction. The engine benchmark of Iteration 3 ran on the 33-feature engines and has not been rerun on `personal.53.1`. An evaluation plan with frozen cases and thresholds is to be committed before any result is reported (maintainer: Mingyu Lee).
+
 ## 4. Acceptance Testing
 
 In-class UAT on 2026-11-16: testers from other teams run key stories 1–6 on that day's live menu. The stories and their pass criteria are fixed in [Requirements & Specifications, Section 5.1](Requirements-&-Specifications#51-key-user-stories-for-uat).
@@ -239,7 +350,40 @@ In-class UAT on 2026-11-16: testers from other teams run key stories 1–6 on th
 
 ### 4.3 Results
 
-*To be added after the UAT on 2026-11-16.*
+**Setup.** In-class UAT on 2026-11-16. Two testers from other teams, each on a Samsung Galaxy S23 (Android 14) with the team's APK against the live server, English. Each tester ran the 61 steps of the [UAT sheet](https://docs.google.com/spreadsheets/d/1X1faVUMTI-MBkX6xTzCeby5ASsU8jzMUUW7mTJUl24c/edit?usp=sharing) top to bottom: positive and negative steps per story, Given-When-Then, with a 1–5 satisfaction rating and a severity for each failure. Comments in the sheet are in Korean; they are paraphrased below, not quoted.
+
+**Results per key story**
+
+| Key story | Steps | Tester 1 | Tester 2 | Verdict | Notes |
+|---|:---:|---|---|:---:|---|
+| 1. Solo decision | 18 | 17 accepted, 1 not tested | 17 accepted, 1 rejected (minor) | ✅ both | Accepted within 3 proposals and 2 minutes. The step "Recommend now does nothing with 0 answers" could not be run as written: the button is hidden until the first answer. Tester 2 found hiding it the better design. |
+| 2. Another menu | 6 | 6 accepted | 6 accepted | ✅ both | Find another, ban and undo, editing an earlier answer and Resume all worked. Low ratings for the design, not the behavior (below). |
+| 3. Constraints (allergies) | 11 | 10 accepted, 1 rejected (severe) | 11 accepted | ✅ both | With peanuts and shellfish, no proposed dish or listed menu contained them. Failed boundary: with **all 19** allergens chosen, tester 1 was still offered a raw-fish (회) menu instead of the "no dish" screen. |
+| 4. Nearby restaurants | 5 | 5 accepted | 5 accepted | ✅ both | "Nearby" listed only places within a 10-minute walk; "Anywhere" reached restaurants near the stations; location off was handled. |
+| 5. Group Mode | 21 | 17 accepted, 1 rejected (severe), 3 not tested | 21 accepted | ✅ both | Both phones showed the same restaurants, one safe dish per member, the timeout, and "Meet at …". Tester 1 did not run three guest-room steps (name length, host label, starting alone). Their failure is the same all-19-allergens case as in story 3. |
+| 6. Personalization | – | not tested | not tested | – | Not implemented yet. |
+
+Totals: tester 1 55 accepted, 2 rejected, 4 not tested; tester 2 60 accepted, 1 rejected.
+
+**Deviations from the acceptance criteria**
+- Story 4's criterion ("within 7 questions; within 600 m of 서울대입구역 or 500 m of 낙성대역") was checked only as "at least one listed place is near the stations". The question count and the distances were not recorded.
+- Story 2's "Start over" was covered by Home and Resume, not by a separate Start over step.
+- Story 2 was run with the ban links that Iteration 4 later removed (PR #55).
+- The per-session measures planned in 4.2 (questions asked, time to decision, proposals until accepted, three 1–5 ratings) were not collected. The sheet recorded pass/fail and one optional satisfaction rating per step instead.
+
+**Feedback and follow-up**
+
+| Feedback (paraphrased) | Rating / severity | Follow-up |
+|---|---|---|
+| With all 19 allergens, a raw-fish menu was still proposed (story 3 and the group case) | Severe | **Open**, owner to be assigned. To investigate: the 19 labelled allergens include no fish except mackerel, so a plain raw-fish menu can carry no tag. |
+| Near-identical menus are listed as different dishes (e.g. 초계국수 variants; the same platter for 2 or 3 people), so similar menus keep coming back | 2 / 5 (tester 1, twice) | Addressed by PR #60 (11/18): restaurant menus are now grouped into 267 dish types. Not retested. |
+| "Don't suggest this dish" felt no different from "Find another" | 3 / 5 | Fixed: ban links removed (PR #55). |
+| Only the host takes part in the final choice; suggests more candidates and a vote | 2 / 5 | Fixed: voting (PR #58) and the host's "Find another" (PR #56). |
+| Changing an earlier answer discards the answers after it | 2 / 5 | Open; kept as undo for now. |
+| The room disappears when the host leaves the lobby alone | 3 / 5 | Open. |
+| The 15-second round is tight | 4 / 5 | Open. |
+| Choosing "Nearby" should ask for location permission | 3 / 5 | Open. |
+| Settings could use an explicit Save for allergies | 4 / 5 | Open; choices are saved immediately. |
 
 ## 5. Heuristic Evaluation
 
