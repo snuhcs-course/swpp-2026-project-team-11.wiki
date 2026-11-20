@@ -26,7 +26,7 @@ All prompts, quoted verbatim, are on [[AI Collaboration Report – Iteration 4 �
 
 - **Bonjae:** The group engine came with a frozen benchmark. With LLM members, a group asked 20 questions against 34–51 in separate sessions, with extra regret within .02 in 5 of 6 situations (Testing Documentation 3.2).
 - **Seungho:** Votes went from the first canvas mock-up to PR #58 in about half an hour (log 67, 16:43 → 17:14).
-- **Mingyu:** The final training data needs no LLM call: 400,000 rule-based simulated sessions (log 229, 284), watched on a live dashboard (log 171). The catalogue maps 7,475 of 7,698 sales menus to the 267 dish types.
+- **Mingyu:** The final training data needs no LLM call: 400,000 rule-based simulated meal profiles (log 229, 284), watched on a live dashboard (log 171). The catalogue maps 7,475 of 7,698 sales menus to the 267 dish types.
 - **Shinseo:** Merging #56 after #58 and #60, the agent carried over #60's allergy filter and fixed a regression where each vote reset the result view. Each #57 fix was checked by reverting it: three tests then failed for the right reason.
 
 ## 4. ⚠️ Hallucinations / Errors
