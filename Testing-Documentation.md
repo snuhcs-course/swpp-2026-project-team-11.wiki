@@ -10,6 +10,7 @@
 | 1.3 | 2026-11-06 | Iteration 3: acceptance testing plan for the in-class UAT on 2026-11-16, from the key stories presented at the TA meeting |
 | 1.4 | 2026-11-20 | Iteration 4: owners and CI for the new components; unit and integration results; Group Mode benchmark (frozen cases, criteria and results); RL evaluation status; UAT results |
 | 1.5 | 2026-11-20 | Iteration 4: follow-up of the heuristic evaluation issues (Section 5.6) |
+| 1.6 | 2026-11-20 | Iteration 4: decisions on the UAT feedback (Section 4.3) and the [[UAT Analysis – Iteration 4]] page |
 
 ## 1. Test Responsibility & Schedule
 
@@ -376,15 +377,17 @@ Totals: tester 1 55 accepted, 2 rejected, 4 not tested; tester 2 60 accepted, 1 
 
 | Feedback (paraphrased) | Rating / severity | Follow-up |
 |---|---|---|
-| With all 19 allergens, a raw-fish menu was still proposed (story 3 and the group case) | Severe | **Open**, owner to be assigned. To investigate: the 19 labelled allergens include no fish except mackerel, so a plain raw-fish menu can carry no tag. |
+| With all 19 allergens, a raw-fish menu was still proposed (story 3 and the group case) | Severe | **Expected behavior.** The 19 labelled allergens include no fish except mackerel, so a raw-fish menu carries no tag; avoiding it is a preference, not an allergy. The step is rewritten for cycle 2. |
 | Near-identical menus are listed as different dishes (e.g. 초계국수 variants; the same platter for 2 or 3 people), so similar menus keep coming back | 2 / 5 (tester 1, twice) | Addressed by PR #60 (11/18): restaurant menus are now grouped into 267 dish types. Not retested. |
 | "Don't suggest this dish" felt no different from "Find another" | 3 / 5 | Fixed: ban links removed (PR #55). |
 | Only the host takes part in the final choice; suggests more candidates and a vote | 2 / 5 | Fixed: voting (PR #58) and the host's "Find another" (PR #56). |
-| Changing an earlier answer discards the answers after it | 2 / 5 | Open; kept as undo for now. |
-| The room disappears when the host leaves the lobby alone | 3 / 5 | Open. |
-| The 15-second round is tight | 4 / 5 | Open. |
-| Choosing "Nearby" should ask for location permission | 3 / 5 | Open. |
-| Settings could use an explicit Save for allergies | 4 / 5 | Open; choices are saved immediately. |
+| Changing an earlier answer discards the answers after it | 2 / 5 | **Won't change:** each question is chosen from the answers before it, so the later ones may no longer apply. |
+| The room disappears when the host leaves the lobby alone | 3 / 5 | **Under consideration:** hand the host role to the next member. |
+| The 15-second round is tight | 4 / 5 | **Kept** so rounds do not drag; an adjustable limit is under consideration. |
+| Choosing "Nearby" should ask for location permission | 3 / 5 | **Planned for Iteration 5:** ask again when "Nearby" is chosen without the permission; today the app asks only on first launch. |
+| Settings could use an explicit Save for allergies | 4 / 5 | **Won't change:** each choice is saved when tapped. |
+
+The full analysis, with each rejected step and the plan for cycle 2, is in [[UAT Analysis – Iteration 4]].
 
 ## 5. Heuristic Evaluation
 
