@@ -1,5 +1,26 @@
 # Iteration 4
 
+## 2026-11-20 (Iteration 4 review)
+
+Iteration 4 review meeting. All four members attended.
+
+- Done: Group Mode (algorithm, rooms, login, result votes, the host's "Find another"), the menu-category engine (restaurant menus grouped into 267 dish types, with a new 53-feature RL policy), and UX fixes (faster start, price range filter, one "Find another", walking directions, "anywhere" as the default distance). All Iteration 4 PRs are merged.
+- UAT cycle 1 (11/16, two testers from other teams): 115 of 122 step results accepted. The follow-up decisions are in the [UAT analysis](UAT-Analysis-–-Iteration-4).
+- TA feedback from the Iteration 4 TA meeting (11/18), reviewed together:
+  - Consider moving the server to the CPU server the course provides.
+  - A "ping" in Group Mode could make it more fun.
+  - Explain the RL engine in more detail: the problem, how we solved it, and the method.
+  - Show the members' progress larger during a group round.
+  - After the decision, the group result only says where to meet.
+  - Design work is still open.
+- The schedule sheet was filled in and corrected, and Iteration 5 was listed briefly from the feedback above; details come at the kickoff.
+- Key story 6 (personalization) will change to features such as favorites, added later together with the design changes.
+- Assignments:
+  - Mingyu: add the RL explanation to the wiki (tonight, 22:00).
+  - Bonjae: write the UAT cycle 2 sheet (Saturday 11/21).
+  - Shinseo: the alpha testing pre-survey and the ONE Store registration request (Saturday 11/21; both due Sunday 11/22).
+- Next: UAT cycle 2 on 11/23, then the Iteration 5 kickoff.
+
 ## 2026-11-15 (check before the UAT)
 
 The team ran Group Mode together on their phones the night before the in-class UAT.
