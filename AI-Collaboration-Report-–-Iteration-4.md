@@ -45,7 +45,7 @@ All prompts, quoted verbatim, are on [[AI Collaboration Report – Iteration 4 �
 - **Bonjae, reviews (log 39 → 68):** "concise하게" still gave reviews of 1,727–2,714 characters on #52–#54. After "지금도 말이 너무 길어" and a saved note on length, the reviews of #55–#57 were 410–611.
 - **Mingyu, evaluation first (log 28 → 49):** After dozens of unusable runs, he had the agent rebuild the evaluation before any training ("제대로된 검증부터").
 - **Mingyu, reward (log 309 → 323 → 327):**
-  - The rewards were revised twice: accept +100, question −5, proposal −30, and failing within 20 questions made the worst outcome.
+  - The costs were revised several times (a proposal at 3× a question, then −30). The shipped run uses accept +100, question −5, proposal −20, and −100 for failing at the 20-request cap (Testing Documentation 3.3).
   - Together with a new structure (log 347–349), this gave the checkpoint shipped in #60.
 - **Shinseo, asking first (log 108):** He had the agent ask before writing the UAT analysis. Its questions brought out the team's decisions, for example that raw fish passing all 19 allergen chips is expected.
 
