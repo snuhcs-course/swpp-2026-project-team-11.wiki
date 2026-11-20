@@ -1,3 +1,40 @@
+# Iteration 4
+
+## 2026-11-15 (check before the UAT)
+
+The team ran Group Mode together on their phones the night before the in-class UAT.
+
+- Group Mode and login worked end to end. Shinseo: using it felt better than expected, and Group Mode makes it fun; the reasons could give more grounds.
+- Found:
+  - Starting a room takes a while with no sign of progress; the start button needs a loading indicator.
+  - A long restaurant name (당나발포차 샤로수길점) is cut in its chip while the chip stretches.
+  - The group result lacks two things the solo result has: dragging the sheet up for the whole list or down for a larger map, and asking for more recommendations. Whether "more" should also ask more questions, as in solo mode, is open; Shinseo would keep that option (a room asks 4 questions by default).
+  - Bonjae asked whether re-recommending in a room is needed before the UAT. It is not in the UAT sheet, so it can wait.
+- Menu-category engine (Mingyu): mapping the restaurant menus to the dish list works well. Training the RL policy is the hard part: a person can tell at a glance what is good or bad, but that is hard to score, and trained policies looked wrong when inspected. Mingyu is building that score first, so training can be checked as it runs. The app does not change: the dish list is a layer between the restaurant menus and their features, and the result already lists several restaurants per dish.
+- **Decision:** the UAT sheet assumes the category engine. Mingyu keeps trying tonight and reports. If it is not ready, Shinseo changes the UAT sheet to the current engine before class. Changing the submitted draft is fine, since it was for the TA's feedback.
+- The fixes found tonight come after the UAT. Shinseo checks the allergy and Group Mode steps of the UAT sheet with Claude.
+
+## 2026-11-10 (Iteration 4 kickoff)
+
+Iteration 4 kickoff meeting. Seungho was absent.
+
+- Schedule: fill in the planned dates of the Iteration 4 tasks. The UAT sheet draft is due before Friday (11/13).
+- Login (Shinseo, today or tomorrow): an own ID and password, plus Google account linking. Google sign-in needs a Google Cloud project (Mingyu).
+- Group Mode is split into the algorithm and the UI/UX. Interaction options:
+  - Each member answers their own questions, and the results are merged.
+  - **Shared quiz rounds** (Bonjae): everyone answers the same question, the answers narrow the food pool, and the next question goes to everyone.
+    - Concerns: members who answer early wait for the slowest, so each round gets a 10–20 s limit. One shared answer averages opinions: two "love it" and two "hate it" become "don't care". A member who cannot eat something, such as raw fish, is outvoted.
+    - For that, each member's must-avoid foods are collected before the room starts, as with allergies. Mingyu suggested an "absolutely not" answer that excludes a dish; showing live that someone vetoed is optional.
+  - **A board** (Mingyu): members post likes and dislikes anonymously as free text (chicken, burgers; oily, spicy), and an LLM decides. Bonjae: that makes it a menu decision tool rather than a recommender.
+  - **Decision:** try the shared quiz rounds first, since they need only small changes to the current engine; switch if they do not work.
+- Dish list (Mingyu and Shinseo, today): reduce the about 6,000 restaurant menus near 서울대입구역 and 낙성대역 to about 200–300 standard dishes with an LLM, keeping each menu's mapping to its dish. Rules agreed on samples:
+  - Drop sizes and gram counts. A set maps to its main dish (김치찌개 도시락 → 김치찌개). Items that cannot be identified are removed.
+  - Merge variants whose features barely differ: 갈비탕, 김밥, 닭강정, 닭발, 떡볶이 and 우동 variants each become one dish (cold 우동 apart). Grilled fish becomes 생선구이, since the AI cannot tell 갈치 from 고등어; mixed sashimi becomes 모둠회; 똠양꿍 쌀국수 becomes 쌀국수.
+  - Split where features differ: 곱창 and 막창 apart from grilled beef (oiliness); 초밥 apart from 회; pasta by sauce (tomato, oil, cream, rosé); 라멘 by broth (소유, 미소, 돈코츠, 시오, plus plain 라멘) and apart from 라면; 군만두, 왕만두, 물만두, 딤섬 and other 만두; burgers by main ingredient (chicken, shrimp).
+  - Input and output in Markdown.
+- Engine on the dish list (Mingyu): it depends on the dish list and on Group Mode, which it is also trained for; planned by 11/13.
+- Group Mode: Bonjae takes the algorithm; the team works on Group Mode together tomorrow (11/11). Reviews: the other members.
+
 # Iteration 3
 
 ## 2026-11-06 (Iteration 3 review)
