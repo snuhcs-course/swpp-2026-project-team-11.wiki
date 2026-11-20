@@ -79,7 +79,7 @@ As planned at the Iteration 4 TA meeting, with the decisions above:
   - menu-category results;
   - the single "Find another";
   - the price range filter;
-  - directions, once PR #61 is merged.
+  - directions (PR #61).
 - **Rewrite the two boundary steps of Section 3.**
 - **Show recommendation quality with real users:** collect ratings and session logs.
 - **Keep a screenshot of each rejected step** as evidence.

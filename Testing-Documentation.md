@@ -138,7 +138,7 @@ Short of target, and known failures:
 - **`AccountViewModel`, 78.0%:** the missed lines are untested error codes (invalid username, weak password, the Google errors), coroutine-cancellation rethrows and the ViewModel factory; the error-code cases are to be added (maintainer: Shinseo Kim).
 - **Android View:** the on-device coverage was not rerun this iteration. The latest full on-device run (PR #63) failed `theLanguagePickedOnTheStartScreenRunsTheSession` and `aSavedLlmChoiceRunsRlAfterRelaunch`. Both pass when run alone, so they depend on test order. The order dependence is to be fixed and the View coverage measured again.
 - **CI gap:** `backend/question_engines/group` is in neither CI job; its tests run only in local `pytest backend`. To be added to the "Decision-tree engine tests" job.
-- On Korean Windows outside Python's UTF-8 mode the backend failed to import; fixed in PR #62 (open).
+- On Korean Windows outside Python's UTF-8 mode the backend failed to import; fixed in PR #62 (merged on 11/20 as `af9a46e`).
 
 Evidence:
 
@@ -459,11 +459,11 @@ These are candidates for Iteration 4. The team decides which to schedule.
 
 ### 5.6 Iteration 4 follow-up
 
-What changed in Iteration 4 for each major issue of Section 5.2, and what is still open and why. "Pending merge" means the change is in an open PR, not yet on `main`.
+What changed in Iteration 4 for each major issue of Section 5.2, and what is still open and why.
 
 | # | Issue (max severity) | Change in Iteration 4 | Result | Still open, and why |
 |:---:|---|---|---|---|
-| 1 | No photos and no directions (3) | The result screen and the group result open walking directions in a map app (i4-A25, PR #61, pending merge). | Directions resolved once PR #61 is merged; not yet rechecked with users. | **Photos:** the team is still running design experiments on the whole flow (a card-game style UI and a mascot, shown at the Iteration 4 TA meeting). Photos come with the chosen design in Iteration 5. |
+| 1 | No photos and no directions (3) | The result screen and the group result open walking directions in a map app (i4-A25, PR #61). | Directions resolved; not yet rechecked with users. | **Photos:** the team is still running design experiments on the whole flow (a card-game style UI and a mascot, shown at the Iteration 4 TA meeting). Photos come with the chosen design in Iteration 5. |
 | 2 | Nothing carries over between sessions (2) | Accounts with a password or Google sign-in (i4-P6); the server stores only the account. A group session ends in a confirmed choice: members vote and the host taps "Go here" (i4-A19). | Partly resolved: accounts to build on, and a confirmed choice in Group Mode. | **Saved preferences, history and favorites:** postponed. Iteration 4 went to the engine first: restaurant menus grouped into 267 dish types and the RL policy retrained on them (i4-P19). |
 | 2a | Team 1: is the app worth using repeatedly, and better than random? | Group Mode gives a reason to come back with friends; at the Iteration 4 TA meeting the app was found more fun with it. | Qualitative only. | The blind user study against the random baseline (Section 3.1.2) was not run. Recommendation quality with real users is still to be shown with UAT cycle 2 ratings and session logs. |
 | 3 | Back, undo and resume are confusing (2) | Group rooms ask "Leave this room?" before leaving (i4-P9). Solo mode is unchanged. | – | **Kept by decision:** the team judged both the undo control and the Home button necessary in solo mode. |
@@ -472,7 +472,7 @@ What changed in Iteration 4 for each major issue of Section 5.2, and what is sti
 
 Other issues (Section 5.3):
 - **Price range** (Team 5): done (i4-A23, PR #59).
-- **"Nearby" lists only a few restaurants:** new sessions default to "Anywhere" (PR #63, pending merge). The note "None within a 10-minute walk, so all are listed." predates the evaluation.
+- **"Nearby" lists only a few restaurants:** new sessions default to "Anywhere" (i4-A27, PR #63). The note "None within a 10-minute walk, so all are listed." predates the evaluation.
 - **Still open**, each rated 1 or unrated by one evaluator, so ranked below Group Mode and the engine: the breakfast label after breakfast time; the recommended dish is highlighted in the restaurant's menu but not moved to the top; an explicit "None" allergy option; a distance slider, a target location with a radius, and opening hours; question categories and images.
 
 ## 6. Alpha & Beta Testing
