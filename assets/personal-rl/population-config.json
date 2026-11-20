@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "dataset": "coherent-400k-v5",
+  "record_type": "configuration extracted from generation code and final report",
+  "catalogue": {
+    "foods": 267,
+    "features": 53,
+    "feature_csv_sha256": "9470fb6b95517040a6e2e8ee3b287f27e3dd58be409cd3442c88b5d19159cd1f",
+    "popularity_columns_published": [
+      "food_id",
+      "name",
+      "familiarity_tier",
+      "availability_tier",
+      "popularity_tier"
+    ],
+    "source_popularity_csv_sha256": "15b1859da767a201ac0645b566f888c5114562fc8a8c3595915e42ffbf4ff96d",
+    "published_priors_sha256": "90fcef34229b376304043084c817ef2d7f1861eb8d7d4917ac85f03de27520c8"
+  },
+  "counts": {
+    "state": "complete",
+    "sessions": 400000,
+    "selected_unique": 400000,
+    "candidate_personas": 3200000,
+    "split": {
+      "train": 320000,
+      "validation": 40000,
+      "test": 40000
+    },
+    "type": {
+      "target": 120000,
+      "discovery": 280000
+    },
+    "awareness": {
+      "low": 80000,
+      "high": 200000,
+      "medium": 120000
+    },
+    "peaks": {
+      "1": 140000,
+      "3": 80000,
+      "2": 120000,
+      "5": 20000,
+      "4": 40000
+    },
+    "accepted_min": 1,
+    "accepted_max": 26,
+    "accepted_mean": 8.1511125,
+    "target_accepted_mean": 8.1542725,
+    "marginal_max_relative_error": 0.01476189322836564,
+    "marginal_mean_relative_error": 0.0019227585987030796,
+    "reviewed_pilot_method": "independent profile pools; calibrated whole-person selection; utility-consistent responses; no individual acceptance label flips",
+    "elapsed_seconds": 649.4994997009635
+  },
+  "selection": {
+    "candidate_seed": "30361117 + chunk_index",
+    "chunk_index_schedule": "4000 + pack_index*160 + chunk_within_pack",
+    "calibration_seed": "2026111705 + pack_index",
+    "packs": 20,
+    "candidate_chunks_per_pack": 160,
+    "candidate_profiles_per_chunk": 1000,
+    "retained_profiles_per_pack": 20000,
+    "food_anchor_weight": "popularity_tier + 1",
+    "target_eligible_popularity_tiers": [
+      4,
+      5
+    ],
+    "profile_type_fractions": {
+      "target": 0.3,
+      "discovery": 0.7
+    },
+    "appetite_clarity_fractions": {
+      "high": 0.5,
+      "medium": 0.3,
+      "low": 0.2
+    },
+    "appetite_clarity_parameter": {
+      "high": 1.0,
+      "medium": 0.6,
+      "low": 0.2
+    },
+    "overall_peak_count_fractions": {
+      "1": 0.35,
+      "2": 0.3,
+      "3": 0.2,
+      "4": 0.1,
+      "5": 0.05
+    },
+    "joint_type_peak_fractions": {
+      "target_1_peak": 0.3,
+      "discovery_1_peak": 0.05,
+      "discovery_2_peaks": 0.3,
+      "discovery_3_peaks": 0.2,
+      "discovery_4_peaks": 0.1,
+      "discovery_5_peaks": 0.05
+    },
+    "positive_features_per_peak": {
+      "counts": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "probabilities": [
+        0.1,
+        0.25,
+        0.3,
+        0.25,
+        0.1
+      ]
+    },
+    "optional_negative_feature_probability": 0.45,
+    "ingredient_family_aversion_probability": 0.28,
+    "individual_dislike_count": "uniform integer from 0 through 3"
+  },
+  "utility": {
+    "peak_match": "exp(-4*distance) * (0.80 + 0.20*peak_weight)",
+    "peak_combination": "maximum, with small feature-space tie preference",
+    "missing_feature_rule": "50% known-feature utility + 50% expected-error utility",
+    "missing_feature_reference_neighbors": 12,
+    "familiarity_probability": "clip(0.30 + 0.12*familiarity_tier, 0.05, 0.98)",
+    "familiarity_draw": "once per persona",
+    "acceptance_ceiling": "floor(267*0.10)=26",
+    "tolerance_fraction": "Uniform(0,1)",
+    "target_profile": "only its target is accepted"
+  },
+  "population_calibration": {
+    "marginal_target": "mean_accepted * (tier+1)/sum(tier+1)",
+    "unit_of_selection": "whole persona; never independent label flips",
+    "response_distribution_temperature": 0.05
+  },
+  "source_files_sha256": {
+    "synthetic-million/coherent-400k/generate_candidate_chunk.py": "5f3909fae9b2aae202a9ae14872baf20b26934d4425b9f465ed5cddbb6204feb",
+    "synthetic-million/coherent-400k/calibrate_pack.py": "631e514d31e6bc81b749fdc3292d813a6d2e8a34aa24a9b8ee3400c987ef4229",
+    "synthetic-million/acceptance-v3/acceptance.py": "898ae3d2c295c3a3e1463292edd8ba18707f4c973f857b4aae357469ed346a0a"
+  },
+  "status": "Synthetic construction assumptions, not observed human choice frequencies."
+}

@@ -13,6 +13,7 @@
 | 1.6 | 2026-11-04 | Iteration 3 updates: RL engine (default), sales-menu candidates from cafeterias and nearby restaurants, allergy and distance filtering, recommendation reasons, session bans, Compose client, mini PC deployment; condensed the rest |
 | 1.7 | 2026-11-04 | Simplified the architecture, ER, class and state diagrams to what each needs to show; removed the duplicate pipeline diagram |
 | 1.8 | 2026-11-20 | Iteration 4 updates: accounts (username and Google), Group Mode (group engine, rooms, voting, "Find another"), the 53-feature v3 schema with restaurant menus mapped to 267 dish types, the neural personal RL policy (detailed), price filter, catalogue cache and prewarm; the app no longer offers bans |
+| 1.9 | 2026-11-20 | Add the personal-RL training/data references and reconcile the deployed checkpoint with the repository-default export |
 
 ---
 
@@ -394,8 +395,8 @@ flowchart LR
 ```
 
 **PreferencePredictor** (predicts what the user will accept)
-- **Menu encoder:** an MLP over each menu's [mean, std, mask] (159 → 128). Unknown values enter as 0 with mask 0.
-- **Dialogue encoder:** for each of the 53 questions, a feature embedding plus an answer embedding (unasked, or one of the six answers), through a 2-layer Transformer encoder (128 hidden, 4 heads).
+- **Menu encoder:** an MLP over each menu's [mean, std, mask] (159 → 128 → 128, with LayerNorm/GELU). Unknown values enter as 0 with mask 0.
+- **Dialogue encoder:** for each of the 53 questions, a feature embedding plus an answer embedding (unasked, or one of the six answers), through a 2-layer Transformer encoder (128 hidden, 4 heads, feed-forward width 256).
 - **User summary:** fuses the dialogue, the pooled encodings of turned-down menus, and the counts of answers and refusals.
 - **Acceptance:** each menu attends to the answered questions (cross-attention). An MLP head gives a logit, to which two fixed terms are added:
   - the menu's prior acceptance, `logit(prior)`;
@@ -404,15 +405,15 @@ flowchart LR
   The result is a sigmoid, and turned-down menus are set to 0.
 - **Answer model:** for each question, a distribution over the six answers the user would give, used to value the question.
 
-**Question value** (computed, not learned). Each menu's value on a feature, `v = 0.5 + (mean − 0.5)·(1 − 4·std²)` (0.5 when unknown), defines how likely each answer is for that menu. Over the normalized acceptance probabilities, the engine computes for every unasked question:
+**Question value** (a computed heuristic). Each menu's value on a feature, `v = 0.5 + (mean − 0.5)·(1 − 4·std²)` (0.5 when unknown), defines how likely each answer is for that menu. Over the normalized acceptance probabilities, the engine computes for every unasked question:
 - the mutual information between the answer and the menu, and
 - a concentration term: how much the answer is expected to sharpen the belief.
 
-The value is 0.712 × mutual information + 0.288 × concentration. A rule carried over from Iteration 3 would stop when the best value is at most 0.266·(p/(1−p))^0.716, with p the top menu's share.
+The value is 0.712 × mutual information + 0.288 × concentration. It is a heuristic for narrowing the food distribution, not a direct estimate of reward improvement. A rule carried over from Iteration 3 would stop when the best value is at most 0.266·(p/(1−p))^0.716, with p the top menu's share.
 
 **DialoguePolicy** (trained with PPO)
 - **Ask or propose:** a head reads the user summary and 8 statistics: best probability, its gap to the second, mean probability, best question value, share of questions left, questions and proposals so far (/20), and entropy. The stop rule above enters as a learned bias. The action is sampled.
-- **Which question:** softmax over unasked questions of log(value) + a learned correction, sampled.
+- **Which question:** softmax over unasked questions of `log(max(value, 1e-8))` + a learned correction, sampled.
 - **Which menu:** always the menu with the highest acceptance probability. There is no learned food head.
 - **Cap:** after 20 interactions (answers and proposal decisions in total), the engine stops asking. It keeps proposing the next-best menu until one is accepted or all are turned down.
 
@@ -424,26 +425,20 @@ The value is 0.712 × mutual information + 0.288 × concentration. A rule carrie
 - **Per session:** a `PreparedCatalog` turns the session's candidates into tensors. The session keeps only its 53 answers, the turned-down mask and an RNG.
 - **Undo and snapshots:** undo restores the RNG state, so a re-asked step is the same. Snapshots (version 2) replay the events against a fingerprint of the checkpoint and the catalogue.
 
-**Model card** (from `assets/manifest.json`)
+**Model card** (deployment checked 2026-11-20)
 
 | Field | Value |
 |---|---|
 | Version | `personal.53.1`, feature version v3 |
 | Parameters | 562,123 |
-| Checkpoint | PPO iteration 42,759; highest training-window score when selected, fixed (not a moving "best" pointer) |
-| Training-window score | −11.87, from `100·accepted − 5·questions − 20·offers − 100·cap_failure`. A synthetic training score, not human satisfaction or independent validation. |
-| Population | "posterior-v10; coherent-400k-v5" synthetic population |
+| Deployed checkpoint | PPO 64,643; deployment export over code revision `23e1e92` |
+| Repository-default checkpoint | PPO 42,759 in that revision's committed assets; distinct from the later deployment export |
+| Population | `coherent-400k-v5`, trained in the `posterior-v10` run |
+| Identity and selection evidence | [Recorded configuration and hashes](https://raw.githubusercontent.com/wiki/snuhcs-course/swpp-2026-project-team-11/assets/personal-rl/training-config.json); [[Testing Documentation]] Section 3.3 |
 
-**Training** *(to be filled in by Mingyu Lee)*
+**Training**
 
-| Item | Detail |
-|---|---|
-| Simulated users | |
-| Environment and episode | |
-| Reward | |
-| PPO setup (hyperparameters) | |
-| Training steps and hardware | |
-| Checkpoint selection | |
+The acceptance/response predictor is trained with population-conditional supervision, then frozen while PPO trains the dialogue policy and value network. [[Personal RL Training]] explains the data construction, initialization and optimization recipe. [[Personal RL Data and Prompts]] contains the recorded prompts, formulas, schemas and actual examples. Training curves and evaluation boundaries have their main home in Testing Documentation.
 
 ##### 4. Decision tree engine (`question_engines.decision_tree`)
 The `preference` policy maps answers to weights (*Very much* +1, *A little* +0.5, *Doesn't matter / I'm not sure* 0, *Not really* −0.5, *Not at all* −1) and scores each menu by the dot product with its features, pulling uncertain features toward neutral: score = mean + (0.5 − mean) · 4 · std². In v3 an unknown feature counts as neutral. It asks the question with the highest expected improvement in the top choice only while that exceeds a fixed question cost, then proposes the top menu.

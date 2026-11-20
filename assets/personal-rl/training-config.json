@@ -1,0 +1,303 @@
+{
+  "schema_version": 1,
+  "run": "posterior-v10 / train-v10",
+  "serving": {
+    "version": "personal.53.1",
+    "feature_version": "v3",
+    "code_commit": "23e1e92b761b55078cb0a0a57e3b9cac9242d1df",
+    "deployment_verified_date": "2026-11-20",
+    "checkpoint_iteration": 64643,
+    "checkpoint_sha256": "0ff5c41b5da4514aad30e1c12edcaaf57b39aca99cf6dfcfad862847018561c3",
+    "weights_sha256": "36580df3ee7fa896a9dd08c2b8f0b9b27f726990b6ce46ac8fa21fcab33a567e",
+    "repository_default_checkpoint": 42759
+  },
+  "initialization": {
+    "seed": 20261117,
+    "source_anchor_sha256": "a23d8f0c6686ddaec6b0dee635b0218d9e7031ad056c32a95225e3d0d488057a",
+    "evidence_scale": 2.0,
+    "initial_policy_dt_odds": 9,
+    "residual_output_layers": "zero",
+    "feature_and_answer_embedding": "orthogonal structured subspaces",
+    "optimizer_state": "fresh in both phases",
+    "recorded_environment": {
+      "torch_version": "2.14.0+cu132",
+      "numpy_version": "2.5.4",
+      "seed": 20261117
+    }
+  },
+  "hardware": {
+    "gpu_count": 4,
+    "gpu_model": "NVIDIA L40S",
+    "mixed_precision": "bfloat16"
+  },
+  "supervised": {
+    "training_profiles": 320000,
+    "cached_contexts": 65536,
+    "fixed_validation_contexts": 1024,
+    "validation_profiles": 40000,
+    "test_profiles": 40000,
+    "test_used": false,
+    "updates": 5000,
+    "selected_predictor_checkpoint": "best-pretrain-005000.pt",
+    "batch_per_gpu": 256,
+    "global_batch": 1024,
+    "optimizer": "AdamW",
+    "learning_rate": 0.0001,
+    "weight_decay": 0.001,
+    "loss": "acceptance BCE + normalized-food ranking KL + 0.5*response KL",
+    "context_reliability_weight": "clip(sqrt(effective_profiles/64), 0.25, 1)",
+    "max_gradient_norm": 1.0,
+    "monitoring": [
+      {
+        "iteration": 0,
+        "contexts": 0,
+        "loss": 0.6750401258468628,
+        "validation_loss": 0.6750401258468628,
+        "regression": [
+          {
+            "preferred": "비빔냉면",
+            "alternative": "냉면",
+            "preferred_probability": 0.18644721806049347,
+            "alternative_probability": 0.10912895202636719,
+            "pass": true
+          },
+          {
+            "preferred": "짬뽕",
+            "alternative": "쌀국수",
+            "preferred_probability": 0.17421495914459229,
+            "alternative_probability": 0.06568075716495514,
+            "pass": true
+          },
+          {
+            "preferred": "짬뽕",
+            "alternative": "쌀국수",
+            "preferred_probability": 0.18526116013526917,
+            "alternative_probability": 0.07607534527778625,
+            "pass": true
+          }
+        ],
+        "initial": true
+      },
+      {
+        "iteration": 1,
+        "contexts": 1024,
+        "loss": 0.6245409250259399,
+        "food_bce": 0.1400018185377121,
+        "food_rank_kl": 0.44492948055267334,
+        "response_kl": 0.09073580801486969,
+        "validation_loss": 0.6748133897781372,
+        "regression": [
+          {
+            "preferred": "비빔냉면",
+            "alternative": "냉면",
+            "preferred_probability": 0.18579818308353424,
+            "alternative_probability": 0.10866724699735641,
+            "pass": true
+          },
+          {
+            "preferred": "짬뽕",
+            "alternative": "쌀국수",
+            "preferred_probability": 0.1737058162689209,
+            "alternative_probability": 0.06545775383710861,
+            "pass": true
+          },
+          {
+            "preferred": "짬뽕",
+            "alternative": "쌀국수",
+            "preferred_probability": 0.18471790850162506,
+            "alternative_probability": 0.07581570744514465,
+            "pass": true
+          }
+        ],
+        "elapsed_seconds": 26.89493305888027
+      },
+      {
+        "iteration": 1818,
+        "contexts": 1861632,
+        "loss": 0.30971989035606384,
+        "food_bce": 0.11903692781925201,
+        "food_rank_kl": 0.16612286865711212,
+        "response_kl": 0.060317471623420715,
+        "validation_loss": 0.3020487129688263,
+        "regression": [
+          {
+            "preferred": "비빔냉면",
+            "alternative": "냉면",
+            "preferred_probability": 0.39398857951164246,
+            "alternative_probability": 0.19872595369815826,
+            "pass": true
+          },
+          {
+            "preferred": "짬뽕",
+            "alternative": "쌀국수",
+            "preferred_probability": 0.5673996806144714,
+            "alternative_probability": 0.07843218743801117,
+            "pass": true
+          },
+          {
+            "preferred": "짬뽕",
+            "alternative": "쌀국수",
+            "preferred_probability": 0.4910386800765991,
+            "alternative_probability": 0.04147332161664963,
+            "pass": true
+          }
+        ],
+        "elapsed_seconds": 86.97039819788188
+      },
+      {
+        "iteration": 3636,
+        "contexts": 3723264,
+        "loss": 0.22866372764110565,
+        "food_bce": 0.11535763740539551,
+        "food_rank_kl": 0.09980108588933945,
+        "response_kl": 0.03763074427843094,
+        "validation_loss": 0.27445104718208313,
+        "regression": [
+          {
+            "preferred": "비빔냉면",
+            "alternative": "냉면",
+            "preferred_probability": 0.49203118681907654,
+            "alternative_probability": 0.3475886583328247,
+            "pass": true
+          },
+          {
+            "preferred": "짬뽕",
+            "alternative": "쌀국수",
+            "preferred_probability": 0.588387131690979,
+            "alternative_probability": 0.05635957047343254,
+            "pass": true
+          },
+          {
+            "preferred": "짬뽕",
+            "alternative": "쌀국수",
+            "preferred_probability": 0.4975964426994324,
+            "alternative_probability": 0.02420649491250515,
+            "pass": true
+          }
+        ],
+        "elapsed_seconds": 147.0554505479522
+      },
+      {
+        "iteration": 5000,
+        "contexts": 5120000,
+        "loss": 0.20836302638053894,
+        "food_bce": 0.1143711507320404,
+        "food_rank_kl": 0.0838506743311882,
+        "response_kl": 0.03052726946771145,
+        "validation_loss": 0.26301488280296326,
+        "regression": [
+          {
+            "preferred": "비빔냉면",
+            "alternative": "냉면",
+            "preferred_probability": 0.3467753827571869,
+            "alternative_probability": 0.243052139878273,
+            "pass": true
+          },
+          {
+            "preferred": "짬뽕",
+            "alternative": "쌀국수",
+            "preferred_probability": 0.5886430740356445,
+            "alternative_probability": 0.04999291151762009,
+            "pass": true
+          },
+          {
+            "preferred": "짬뽕",
+            "alternative": "쌀국수",
+            "preferred_probability": 0.46510887145996094,
+            "alternative_probability": 0.020406300202012062,
+            "pass": true
+          }
+        ],
+        "elapsed_seconds": 192.08430086402223
+      }
+    ],
+    "context_sampling": {
+      "prefix_length": "uniform integer 0 through 18",
+      "broad_feature_priority_probability": 0.65,
+      "broad_features": [
+        "국물",
+        "밥 중심",
+        "면 중심",
+        "빵 중심",
+        "따뜻함",
+        "차가움",
+        "한식",
+        "중식",
+        "일식",
+        "양식",
+        "동남아",
+        "인도"
+      ],
+      "failed_offer_samples_per_prefix": 2,
+      "nonacceptance_feedback_keep_probability": 0.25
+    }
+  },
+  "ppo": {
+    "frozen_predictor_parameters": 510022,
+    "trainable_policy_value_parameters": 52101,
+    "total_parameters": 562123,
+    "rollout_batch_per_gpu": 512,
+    "global_rollout_batch": 2048,
+    "max_requests_per_episode": 20,
+    "epochs_per_iteration": 2,
+    "minibatch_per_gpu": 1024,
+    "optimizer": "AdamW",
+    "learning_rate": 3e-05,
+    "weight_decay": 0.001,
+    "ratio_clip": 0.2,
+    "value_loss_coefficient": 0.5,
+    "entropy_coefficient": 0.005,
+    "max_gradient_norm": 1.0,
+    "return_estimator": "undiscounted reward-to-go; no GAE",
+    "reward": {
+      "accept": 100,
+      "attribute_question": -5,
+      "food_proposal": -20,
+      "cap_failure": -100
+    },
+    "internal_reward_scale": 100,
+    "first_request": "attribute question",
+    "question_sampling": "softmax(log(DT_gain)+learned_residual)",
+    "food_selection": "argmax predicted acceptance; no PPO food head",
+    "monitoring_seconds_approximately": 60,
+    "periodic_checkpoint_seconds_approximately": 600,
+    "best_checkpoint_trigger": "improved training-monitoring-window score",
+    "selected_checkpoint_record": {
+      "kind": "best",
+      "phase": "ppo",
+      "iteration": 64643,
+      "sessions": 132390912,
+      "score": -10.483835704291044,
+      "path": "best-ppo-064643.pt",
+      "utc": "2026-11-17T15:57:59.065457+00:00"
+    },
+    "selected_window": {
+      "iteration": 64644,
+      "policy_iteration": 64643,
+      "n": 274432,
+      "accepted": 250400,
+      "accept_rate": 0.9124300373134329,
+      "mean_questions": 9.870364972014926,
+      "questions_accepted": 9.407044728434505,
+      "questions_failed": 14.697902796271638,
+      "mean_offers": 2.1809009153451493,
+      "no_offer_rate": 0.00026236007462686567,
+      "score": -10.483835704291044,
+      "top5_share": 0.09649980200798985,
+      "food_coverage": 267
+    },
+    "training_end": {
+      "iteration": 67231,
+      "sessions": 137689088,
+      "reward": -0.10178226232528687,
+      "seconds": 0.4389658570289612
+    }
+  },
+  "source_files_sha256": {
+    "posterior-policy-v10/model.py": "19902d700d0bd438e420a5fb0e0c1c676776faf77db1e9dbc047b59379b9d88d",
+    "posterior-policy-v10/runtime.py": "f5ae72a404d4e92d08f3de7944d33823a9331a490d34fd3bdaa9924d185fb364",
+    "posterior-policy-v10/train.py": "728da9fe664848939dd520c0760b4f4dbc162d61d37b240fdc597d3de1f4f9d3",
+    "posterior-policy-v10/initialization.py": "854ee68ddbe8104c5be72af9f52011aa7b38416d7f46c113fcb966cc10e41ca2"
+  },
+  "evidence_note": "The selected metric is a mixed-policy training-monitoring window, not an independent evaluation of the saved checkpoint."
+}

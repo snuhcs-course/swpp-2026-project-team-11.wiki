@@ -11,6 +11,7 @@
 | 1.4 | 2026-11-20 | Iteration 4: owners and CI for the new components; unit and integration results; Group Mode benchmark (frozen cases, criteria and results); RL evaluation status; UAT results |
 | 1.5 | 2026-11-20 | Iteration 4: follow-up of the heuristic evaluation issues (Section 5.6) |
 | 1.6 | 2026-11-20 | Iteration 4: decisions on the UAT feedback (Section 4.3) and the [[UAT Analysis – Iteration 4]] page |
+| 1.7 | 2026-11-20 | Record deployed personal-RL training diagnostics, checkpoint provenance and synthetic dialogue examples |
 
 ## 1. Test Responsibility & Schedule
 
@@ -328,7 +329,56 @@ Owner: Bonjae Ku. Code: PR #50 (`question_engines/group/evaluation.py`, `benchma
 
 ### 3.3 Personal RL policy (i4-P19)
 
-The RL engine was replaced in Iteration 4 (Design Documentation 2.2.4, item 3). Its only reported number is the training-window score of the selected checkpoint (−11.87). That score comes from synthetic users during training; it is not an evaluation on frozen cases, and not human satisfaction. The engine benchmark of Iteration 3 ran on the 33-feature engines and has not been rerun on `personal.53.1`. An evaluation plan with frozen cases and thresholds is to be committed before any result is reported (maintainer: Mingyu Lee).
+The deployed `personal.53.1` export is PPO checkpoint **64,643** from the `posterior-v10` run, verified on 2026-11-20. [[Personal RL Training]] owns the dataset and optimization method; [[Personal RL Data and Prompts]] supplies the prompts and formats. The [configuration record](https://raw.githubusercontent.com/wiki/snuhcs-course/swpp-2026-project-team-11/assets/personal-rl/training-config.json) contains exact values and source fingerprints.
+
+#### Supervised predictor diagnostics
+
+The predictor was compared on 1,024 fixed contexts drawn from 40,000 validation profiles. These are conditional soft-label contexts rather than 40,000 completed conversations. The best eligible predictor was saved at supervised update 5,000 and frozen before PPO.
+
+| Check | Recorded result |
+|---|---:|
+| Initial composite validation loss | 0.67504 |
+| Selected composite validation loss | 0.26301 |
+| Cold-noodle ordering check | 비빔냉면 above 냉면 |
+| Two Chinese-noodle ordering checks | 짬뽕 above 쌀국수 |
+
+The loss combines acceptance BCE, food-ranking KL and response KL with context-reliability weighting; it is not a percentage accuracy. The three ordering checks were training promotion guards, not an independent benchmark suite.
+
+[[images/personal-rl-predictor-loss.png]]
+
+#### PPO monitoring and checkpoint selection
+
+The selected checkpoint was recorded at 2026-11-18 **00:57:59 KST**. The associated monitoring window ended at collector iteration 64,644, whose last rollout used policy 64,643 before its next update. Multiple successive policies contribute to the window. These are synthetic training-window statistics, not a fixed-policy test or human satisfaction result.
+
+| Metric | Selected window |
+|---|---:|
+| Collected episodes in window | 274,432 |
+| Accepted | 250,400 (91.24%) |
+| Mean attribute questions, accepted episodes | 9.407 |
+| Mean attribute questions, failed episodes | 14.698 |
+| Mean proposals, all episodes | 2.181 |
+| Mean episode score | −10.4838 |
+| Foods proposed / catalogue | 267 / 267 |
+| Top five foods' share of proposals | 9.65% |
+
+Score is `100×accepted − 5×questions − 20×proposals − 100×cap_failure`, averaged over the window. It can be negative even with many accepted episodes. Checkpoint selection used improved training-window score, alongside periodic saves. The run completed 67,231 PPO iterations; the deployed checkpoint is an earlier selected state. The cumulative 132,390,912 episodes recorded at its save are repeated samples from the training population, not that many distinct users.
+
+[[images/personal-rl-training-score.png]]
+
+The run monitored response frequencies, first-question counts and proposal concentration, including conditional statistics by clarity, target/discovery type and number of appetite peaks. Persistent proposal avoidance, a first-question monopoly or severe proposal concentration triggered collapse guards. These aggregate checks do not establish that every dialogue is useful.
+
+#### Recorded interactions and remaining evaluation
+
+The [example attachment](https://raw.githubusercontent.com/wiki/snuhcs-course/swpp-2026-project-team-11/assets/personal-rl/examples.json) includes the first accepted and first failed rows of rank 0 in rollout 64,644, using the selected policy. They are retained synthetic traces, selected by row order:
+
+| Outcome | Questions | Proposals | Total requests | Reward |
+|---|---:|---:|---:|---:|
+| Accepted (양장피) | 15 | 4 | 19 | −55 |
+| Failed at cap | 17 | 3 | 20 | −245 |
+
+The full traces show why acceptance alone is insufficient: the accepted example still carries substantial interaction cost. The failed example is a cap failure, not a measured user dropout.
+
+The 40,000-profile test partition was reserved and not used in these results. The partitions share the same simulator family and food catalogue; the popularity priors and response model are construction assumptions. The Iteration 3 engine benchmark used 33-feature engines, and the 2026-11-16 UAT predates this model's migration. Neither result is evidence for this exported checkpoint. A separately frozen 53-feature policy benchmark and a current-model user evaluation remain pending; cases and pass thresholds must be committed before reporting those results (maintainer: Mingyu Lee).
 
 ## 4. Acceptance Testing
 
