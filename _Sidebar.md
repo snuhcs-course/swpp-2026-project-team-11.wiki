@@ -7,6 +7,7 @@
   - [[Personal RL Data and Prompts]]
 - [[Testing Documentation]]
 - [[UAT Analysis – Iteration 4]]
+- [[Privacy Policy]]
 
 **AI Collaboration Reports**
 - [[AI Collaboration Report – Iteration 1]]
