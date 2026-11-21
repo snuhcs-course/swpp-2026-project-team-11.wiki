@@ -10,7 +10,7 @@ Metchu는 서울대학교 소프트웨어 개발의 원리와 실습(SWPP 2026) 
 |---|---|---|---|
 | 계정 (선택): 아이디, 비밀번호, 로그인 토큰 | 회원가입·로그인할 때 | 로그인, 그룹 방에서 이름 표시 | 계정 삭제를 요청할 때까지. 비밀번호와 토큰은 되돌릴 수 없는 형태(해시)로만 저장해요. |
 | Google 계정 연결 (선택): Google 계정 식별자, Google이 확인한 이메일 | Google로 로그인하거나 연결할 때 | Google 로그인 | 계정 삭제를 요청할 때까지 |
-| 위치 (선택, 권한을 허용한 경우): 위도·경도 | 추천을 시작하거나 그룹 방을 만들 때 | 가까운 식당과 거리 계산 | 추천이 진행되는 동안 서버 메모리에만 있어요. 아래 이용 기록에는 최대 30일 남을 수 있어요. |
+| 위치 (선택, 권한을 허용한 경우): 위도·경도. **ONE Store에서 받은 앱은 위치 권한이 없어서 위치를 쓰지 않아요.** | 추천을 시작하거나 그룹 방을 만들 때 | 가까운 식당과 거리 계산 | 추천이 진행되는 동안 서버 메모리에만 있어요. 아래 이용 기록에는 최대 30일 남을 수 있어요. |
 | 알러지 선택 | 추천을 시작하거나 그룹 방에 들어갈 때 | 알러지 재료가 들어갈 수 있는 메뉴 제외 | 선택은 휴대폰에 저장돼요. 서버에는 추천이 진행되는 동안만 있고, 이용 기록에는 최대 30일 남을 수 있어요. |
 | 질문에 대한 답과 추천 결과 | 추천을 받는 동안 | 메뉴 추천 | 추천이 진행되는 동안 서버 메모리에만 있어요. 이용 기록에는 최대 30일 남을 수 있어요. |
 
@@ -40,7 +40,7 @@ Metchu는 서울대학교 소프트웨어 개발의 원리와 실습(SWPP 2026) 
 ## 3. 선택과 권리
 
 - 계정 없이도 앱을 쓸 수 있어요.
-- 위치 권한을 허용하지 않아도 돼요. 그러면 모든 식당을 거리 없이 보여 줘요.
+- 위치 권한을 허용하지 않아도 돼요. 그러면 모든 식당을 거리 없이 보여 줘요. ONE Store에서 받은 앱은 위치 권한을 묻지 않아요.
 - 계정 삭제나 정보 확인을 원하면 아래로 알려 주세요. 확인 후 지체 없이 처리해요.
 
 ## 4. 문의
@@ -63,7 +63,7 @@ Metchu is a menu recommendation app made as a course project by Team 11 of Softw
 
 - **Account (optional):** username, password and login token, to sign you in and show your name in group rooms. Kept until you ask us to delete the account. Passwords and tokens are stored only as one-way hashes.
 - **Google account (optional):** the Google account ID and the email Google verified, for Google sign-in. Kept until you ask us to delete the account.
-- **Location (optional, only if you allow it):** latitude and longitude when you start a recommendation or create a group room, to find nearby places and distances. Held in server memory during the session; may stay in the usage log for up to 30 days.
+- **Location (optional, only if you allow it):** the app from ONE Store has no location permission and never uses location. Other builds use latitude and longitude when you start a recommendation or create a group room, to find nearby places and distances. Held in server memory during the session; may stay in the usage log for up to 30 days.
 - **Allergy choices:** stored on your phone and sent when you start a recommendation or join a room, to leave out dishes that may contain them. Held during the session; may stay in the usage log for up to 30 days.
 - **Answers and recommendations:** held in server memory during the session; may stay in the usage log for up to 30 days.
 
