@@ -12,6 +12,7 @@
 | 1.5 | 2026-11-20 | Iteration 4: follow-up of the heuristic evaluation issues (Section 5.6) |
 | 1.6 | 2026-11-20 | Iteration 4: decisions on the UAT feedback (Section 4.3) and the [[UAT Analysis – Iteration 4]] page |
 | 1.7 | 2026-11-20 | Record deployed personal-RL training diagnostics, checkpoint provenance and synthetic dialogue examples |
+| 1.8 | 2026-11-29 | Iteration 5: Section 6 links the [[Beta Testing Plan]] |
 
 ## 1. Test Responsibility & Schedule
 
@@ -527,4 +528,4 @@ Other issues (Section 5.3):
 
 ## 6. Alpha & Beta Testing
 
-*To be completed in Iteration 5.*
+The plan, with objectives, metrics, thresholds and bug handling, is [[Beta Testing Plan]] (2026-11-29). Results will be added here after the beta (2026-12-07 – 12-11).

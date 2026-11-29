@@ -6,6 +6,7 @@
   - [[Personal RL Training]]
   - [[Personal RL Data and Prompts]]
 - [[Testing Documentation]]
+  - [[Beta Testing Plan]]
 - [[UAT Analysis – Iteration 4]]
 - [[Privacy Policy]]
 
