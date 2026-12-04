@@ -14,6 +14,7 @@
 | 1.7 | 2026-11-04 | Simplified the architecture, ER, class and state diagrams to what each needs to show; removed the duplicate pipeline diagram |
 | 1.8 | 2026-11-20 | Iteration 4 updates: accounts (username and Google), Group Mode (group engine, rooms, voting, "Find another"), the 53-feature v3 schema with restaurant menus mapped to 267 dish types, the neural personal RL policy (detailed), price filter, catalogue cache and prewarm; the app no longer offers bans |
 | 1.9 | 2026-11-20 | Add the personal-RL training/data references and reconcile the deployed checkpoint with the repository-default export |
+| 2.0 | 2026-12-04 | Iteration 5 updates: areas and several price ranges instead of distance, the location kept on the phone, NAVER Maps, bookmarks and history, Group Mode changes (time limit, host handoff, appended picks, test bots), telemetry (Firebase, server interaction log), the five-answer RL policy `personal.53.3`; Design Patterns (Section 3) |
 
 ---
 
@@ -21,31 +22,40 @@
 
 ### 2.1 System Architecture
 
-Metchu follows a **client-server architecture**; the server runs on the team's always-on mini PC. The Android client draws the current step of a solo session or a group room and sends the user's taps to the server. The Django server builds the candidate menus, keeps session and room state, and runs the selected question engine: RL (default) or the decision tree for solo sessions, the group engine for rooms. A daily job fetches, cleans and tags the cafeteria menus in advance, so a live session only reads the database.
+Metchu follows a **client-server architecture**; the server runs on the team's always-on mini PC.
+- **Android client:** draws the current step of a solo session or a group room and sends the user's taps to the server.
+- **Django server:** builds the candidate menus, keeps session and room state, and runs the selected question engine: RL (default) or the decision tree for solo sessions, the group engine for rooms.
+- **Daily job:** fetches, cleans and tags the cafeteria menus in advance, so a live session only reads the database.
+- **Telemetry (Iteration 5):** the release app reports to Firebase, and the server writes a private interaction log.
 
 ```mermaid
 flowchart LR
     App["Android app<br/>(Kotlin, Compose, MVVM)"] <-- "REST / JSON<br/>over HTTPS" --> API["Django server<br/>sessions · rooms · accounts"]
     API --> Eng["Question engines<br/>RL · Decision tree · Group · LLM"]
-    API --> DB[("SQLite<br/>menus, features, accounts")]
+    API --> DB[("SQLite<br/>menus, features,<br/>accounts, bookmarks, history")]
+    API --> Log[("Interaction log<br/>daily JSONL, 30 days")]
     Job["Daily menu job"] --> DB
     Job --> Ext["Siksha API, Gemini"]
     API --> OR["OpenRouter<br/>(reasons)"]
     App --> G["Google sign-in<br/>(Credential Manager)"]
+    App --> N["NAVER Maps SDK"]
+    App --> F["Firebase<br/>Analytics · Crashlytics · Performance"]
 ```
 
 #### Component Responsibilities
 
 | Component | Responsibility |
 |---|---|
-| Android `ui/*` screens (Compose) | Start, Settings, Account, Question and Result screens; the group Join, Lobby, Question and Result screens. |
-| `RecommendViewModel` (Android) | Holds the solo session, the question history, loading and error state, and sends one request at a time. |
+| Android `ui/*` screens (Compose) | Intro, Home, Filter, Settings, Account, Bookmarks/History, Question and Result screens; the group Join, Lobby, Question, Result and Decide screens. One animated mascot (`ui/common/Churi*.kt`) moves between them. |
+| `RecommendViewModel` (Android) | Holds the solo session, the question history, loading and error state, and sends one request at a time; sends the app events (home, resume, directions, bookmark, background). |
 | `GroupViewModel` (Android) | Polls the room once a second, sends answers, votes and the host's actions, and drops stale poll replies. |
-| `AccountViewModel`, `AuthRepository` (Android) | Sign up, log in, Google sign-in and linking; check the saved account at launch. |
+| `AccountViewModel`, `AuthRepository` (Android) | Sign up, log in, Google sign-in and linking; check the saved account at launch; load, add and clear bookmarks and history. |
 | `RecommendRepository`, `RoomRepository`, `ApiService`, `RoomApi`, `AuthApi` (Android) | The only classes that call the server (Retrofit); validate replies before they reach a ViewModel. |
-| `SettingsStore`, `AllergyStore`, `DeviceAccountStore`, `LocationSource` (Android) | Keep the engine, distance, price range, allergies and account token on the phone; read the location when a session starts. |
-| `recommend` (Django app) | REST endpoints; in-memory sessions and rooms; price filter; reasons; the per-restaurant menu list. |
-| `accounts` (Django app) | Users, per-device tokens and linked Google accounts. |
+| `SettingsStore`, `AllergyStore`, `DeviceAccountStore` (Android) | Keep the engine, areas, price ranges, round time, allergies and account token on the phone. |
+| `PhoneLocation`, `LocationPermission`, `NaverMapView` (Android) | Read the location from Android's `LocationManager` only to draw the user's position on a NAVER map; never sent. |
+| `Telemetry`, `FirebaseTelemetry`, `TimingInterceptor` (Android) | Report feature use, crashes, ANRs and response times in release builds; nothing otherwise (Section 3.3). |
+| `recommend` (Django app) | REST endpoints; in-memory sessions and rooms; area and price filters; reasons; the per-restaurant menu list; the interaction log and `interaction_report`; test bots for rooms. |
+| `accounts` (Django app) | Users, per-device tokens, linked Google accounts, bookmarks and history. |
 | `menus` (Django app) | Database models, the daily menu pipeline, the restaurant import, `menus.personal` (dish-type mapping) and `menus.services`, which builds candidates. |
 | `question_engines.rl` | **Default solo engine.** A frozen neural policy (PyTorch, CPU) that predicts which menu the user will accept and decides what to ask and when to propose. |
 | `question_engines.decision_tree` | **MVP 1 engine.** Chooses questions by expected decision value over feature scores. Pure Python + NumPy. |
@@ -57,14 +67,16 @@ flowchart LR
 | Area | Libraries Used |
 |---|---|
 | **Backend** | Django 5.2, NumPy 2, **PyTorch 2.14 (CPU only)**, Pydantic 2, `google-auth` (Google ID tokens), `langchain-google-genai` (Gemini), `langchain-openai` (OpenAI and OpenRouter), Requests, `python-dotenv`, `dj-database-url`, `psycopg` 3; **uv** with a lock file (`uv.lock`) |
-| **Android** | Kotlin 2.0.21, Jetpack Compose (BOM 2024.12) with Material 3, AndroidX Lifecycle 2.8 (`ViewModel`, `LiveData`), Kotlin Coroutines, Retrofit 2.9 + Gson + OkHttp, Google Maps Compose 6.4, Play Services Location 21.3, **AndroidX Credential Manager 1.5 + Google ID 1.1** (Google sign-in), Pretendard font (OFL) |
+| **Android** | Kotlin 2.0.21, Jetpack Compose (BOM 2024.12) with Material 3, AndroidX Lifecycle 2.8 (`ViewModel`, `LiveData`), Kotlin Coroutines, Retrofit 2.9 + Gson + OkHttp, **NAVER Maps SDK 3.24** (replaced Google Maps Compose and Play Services Location in Iteration 5), **Firebase BoM 34.10** (Analytics, Crashlytics, Performance), AndroidX Lifecycle Process, **AndroidX Credential Manager 1.5 + Google ID 1.1** (Google sign-in), Pretendard font (OFL) |
 
 #### Architectural Decisions & Rationale
 
 - **Client-server over on-device:** Menus change daily and need LLM preprocessing, and a group needs one shared state. One server gives every user the same tagged menus and keeps API keys off phones.
 - **REST over WebSocket, polling for rooms:** A session is turn-based: one tap, one state change, and every reply carries the whole state. Rooms reuse this: each phone polls the room once a second, and the server moves the round on when it reads a passed deadline. No push channel or background worker is needed.
 - **One engine interface:** The solo engines expose the same methods and step types, so the API and the client do not change when an engine is swapped. The group engine reuses the same question step format.
-- **Filter before the engine:** Meal, allergies, distance and price are applied when candidates are built, so no engine can propose a menu the user must not get, and the engines stay free of database and HTTP code. In a room each member's allergies remove offers only from that member's choice.
+- **Areas instead of the phone's location (Iteration 5):** The user picks campus, 서울대입구역 and/or 낙성대역, so the server never needs the location (PR #70; the store listing called for an app that collects no location). The station areas are the circles the restaurant crawl used. PR #78 brought the location back on the phone only, to draw the user's position on the map.
+- **Telemetry that cannot break a request:** Firebase reports from the release app; the server appends one JSON line per event to a daily file and swallows its own errors. Developer builds and tests report nothing.
+- **Filter before the engine:** Meal, allergies, areas and price ranges are applied when candidates are built, so no engine can propose a menu the user must not get, and the engines stay free of database and HTTP code. In a room each member's allergies remove offers only from that member's choice.
 - **One 53-feature schema for every engine (v3):** The RL policy, the decision tree and the group engine read the same features and the same English/Korean questions.
 - **Restaurant menus as reviewed dish types:** About 7,500 restaurant menu lines map to 267 reviewed dish types instead of being tagged one by one. Variants of one dish become one candidate, and each keeps its real name and price as an offer.
 - **Optional accounts:** Solo use needs no account. Accounts let a room show members by name.
@@ -97,7 +109,7 @@ sequenceDiagram
     participant S as Server (Room + GroupEngine)
     A->>S: POST /api/rooms/{code}/answer/
     B->>S: GET /api/rooms/{code}/ (poll, 1 s)
-    Note over S: Round ends when all answered<br/>or 15 s passed (silent = "not sure")
+    Note over S: Round ends when all answered<br/>or the time limit passed (silent = "not sure")
     S->>S: GroupEngine picks the next shared question
     A->>S: GET /api/rooms/{code}/
     S-->>A: Same question for everyone (or the result)
@@ -114,8 +126,8 @@ sequenceDiagram
 
 | Endpoint | Method | Purpose |
 |---|:---:|---|
-| `/api/sessions/` | `POST` | Start a session: `meal`, `engine` (`rl`, `decision_tree`, `llm`), `language` (`en`, `ko`), `source` (`cafeteria`, `general`, `all`), `distance_scope` (`near`, `any`), `price_level` (1, 2, 3 or null), `location`, `allergies`. The reply carries `Server-Timing: candidates;dur=…, engine;dur=…`. |
-| `/api/sessions/prewarm/` | `POST` | Build the restaurant catalogue for a meal and allergy set before Start. 204; creates no session. |
+| `/api/sessions/` | `POST` | Start a session: `meal`, `engine` (`rl`, `decision_tree`, `llm`), `language` (`en`, `ko`), `areas` (any of `campus`, `snu_station`, `nakseongdae`), `price_levels` (any of 1, 2, 3; null or all three = any price), `allergies`, `app_events`. A signed-in `Authorization` header records history. Older apps' `area`, `price_level` and `source` are still read; `location` and `distance_scope` are ignored. The reply carries `Server-Timing: candidates;dur=…, engine;dur=…`. |
+| `/api/sessions/prewarm/` | `POST` | Build the restaurant catalogue for a meal, areas and allergy set before Start. 204; creates no session. |
 | `/api/sessions/{id}/` | `GET` | Current state. |
 | `/api/sessions/{id}/answer/` | `POST` | Answer the current question. |
 | `/api/sessions/{id}/feedback/` | `POST` | Accept or turn down the proposed menu ("Find another"). |
@@ -124,19 +136,21 @@ sequenceDiagram
 | `/api/sessions/{id}/reason/` | `GET` | Why the menu on screen fits the user's answers. |
 | `/api/sessions/{id}/menu/?restaurant=` | `GET` | Everything that restaurant serves in this session. |
 | `/api/sessions/{id}/ban/` | `POST` | Kept on the server; the app no longer calls it (Iteration 4). |
+| `/api/sessions/{id}/event/` | `POST` | An app event for the interaction log: `home`, `resume`, `directions`, `bookmark`, `background`, optionally with the `restaurant`. 204. |
 
 **Group rooms** (each phone sends its member token as `X-Member-Token`)
 
 | Endpoint | Method | Purpose |
 |---|:---:|---|
-| `/api/rooms/` | `POST` | Create a room (the caller hosts): meal, language, price range, allergies, and a name for guests. Returns a 4-digit code. |
+| `/api/rooms/` | `POST` | Create a room (the caller hosts): meal, language, `areas`, `price_levels`, `round_seconds` (10, 15, 30 or 60), allergies, and a name for guests. Returns a 4-digit code. |
 | `/api/rooms/join/` | `POST` | Join by code before the start. 10 wrong codes per minute per caller → 429. |
-| `/api/rooms/{code}/` | `GET` | Room state; also moves a round on when its 15 s have passed. |
+| `/api/rooms/{code}/bots/` | `POST` | Host only, in the lobby: add a test bot. The state's `bots` counts them. |
+| `/api/rooms/{code}/` | `GET` | Room state; also moves a round on when its time limit has passed. |
 | `/api/rooms/{code}/start/` · `recommend-now/` | `POST` | Host only: start the rounds; stop early and show the result. |
 | `/api/rooms/{code}/answer/` | `POST` | Answer the shared question (final). |
 | `/api/rooms/{code}/vote/` | `POST` | Agree with a pick or take the vote back (`pick`, `agree`). |
-| `/api/rooms/{code}/another/` | `POST` | Host only: replace the picks with restaurants not shown yet (while `more` is true). |
-| `/api/rooms/{code}/decide/` · `leave/` | `POST` | Host decides a pick; any member leaves (a new host is picked at random). |
+| `/api/rooms/{code}/another/` | `POST` | Host only: add restaurants not shown yet after the earlier picks, which keep their votes (while `more` is true). Each pick has a `batch`. |
+| `/api/rooms/{code}/decide/` · `leave/` | `POST` | Host decides a pick (a second decide gets 409); any member leaves. When the host leaves, the next member in join order who is still there becomes host. |
 
 **Accounts** (`Authorization: Token <token>`)
 
@@ -145,8 +159,13 @@ sequenceDiagram
 | `/api/auth/signup/` · `login/` | `POST` | Username and password. A wrong username and a wrong password get the same 401. |
 | `/api/auth/google/` · `google/link/` | `POST` | Sign in with a Google ID token, or link one to the signed-in account. |
 | `/api/auth/me/` · `logout/` | `GET` · `POST` | The signed-in user; log out this device only. |
+| `/api/auth/bookmarks/` | `GET` · `POST` · `DELETE` | List bookmarks (restaurant, address, coordinates); add one by `restaurant` (201, or 200 if already saved); delete all. |
+| `/api/auth/bookmarks/{id}/` | `DELETE` | Remove one bookmark. |
+| `/api/auth/history/` | `GET` · `DELETE` | The newest 100 recommendations (date, meal, dish, restaurant, address, coordinates); delete all. |
 
-Every state-changing endpoint returns the complete session or room state. A session's `step.type` (`question`, `guess`, `recommendation`, `unavailable`) and a room's `status` (`lobby`, `asking`, `done`) decide which screen the app draws. Errors are `{"error": {"code", "message"}}`: `invalid_request` (400), `not_authenticated` (401), `not_host` (403), `session_not_found` (404), `stale_step` (409, with the current state so the app redraws), `too_many_attempts` (429) and `engine_unavailable` (503).
+Offers and room picks carry each restaurant's `lat`, `lng` and `address` (null for cafeterias) instead of a distance.
+
+Every state-changing endpoint returns the complete session or room state. A session's `step.type` (`question`, `guess`, `recommendation`, `unavailable`) and a room's `status` (`lobby`, `asking`, `done`) decide which screen the app draws. Errors are `{"error": {"code", "message"}}`: `invalid_request` (400), `not_authenticated` (401), `not_host` (403), `session_not_found` (404), `stale_step` (409, with the current state so the app redraws), `too_many_attempts` (429), `engine_unavailable` (503) and `area_llm_unsupported` (400, the LLM engine outside campus).
 
 #### 2.2.2 Database Schema (ER Diagram)
 
@@ -159,6 +178,8 @@ erDiagram
     SALES_MENU ||--o{ STORE_MENU : "identifies"
     USER ||--o{ AUTH_TOKEN : "signed-in devices"
     USER ||--o| GOOGLE_IDENTITY : "linked"
+    USER ||--o{ BOOKMARK : "saves"
+    USER ||--o{ HISTORY_ENTRY : "was recommended"
     RESTAURANT {
         string name
         float lat
@@ -196,11 +217,24 @@ erDiagram
         string subject
         string email
     }
+    BOOKMARK {
+        string restaurant
+        datetime created_at
+    }
+    HISTORY_ENTRY {
+        string session_id
+        date date
+        string meal
+        string food_id
+        string display_name
+        string restaurant
+    }
 ```
 
 - **`MenuItem`** (cafeterias, per day and meal) and **`StoreMenu`** (restaurant menu boards, no date) link a sales menu line to its dishes and keep the line's name and price. **`Food`** holds each dish's allergen tags.
 - **`SalesMenu`** gives each sales menu a durable ID. In v3 it also holds the menu's 53-feature profile: a campus menu is tagged as a whole, and a restaurant menu stores its dish type in `annotation_metadata.canonical_id`, which points to one of the 267 reviewed profiles bundled with the RL model.
 - **`User`** is Django's own user. **`AuthToken`** stores only the SHA-256 of each device's token. **`GoogleIdentity`** is keyed by Google's stable `sub`; the address is kept only when Google verified it.
+- **`Bookmark`** (Iteration 5) is one per user and restaurant name. **`HistoryEntry`** is written for each proposal of a signed-in solo session, unique per session and dish, and only the newest 100 per user are kept. Both name the restaurant instead of linking to it: the address and coordinates are looked up from `Restaurant` when listed, so a saved place survives a menu re-import. Group rooms record no history.
 - `MenuLine` (the preprocessing cache) and `MenuLabel` (short display names) are left out of the diagram.
 
 #### 2.2.3 Key Classes
@@ -218,9 +252,9 @@ classDiagram
         +public_state() dict
     }
     class Room {
-        +code, status, members
+        +code, status, members, bots
         +engine: GroupEngine
-        +start(), answer(), vote()
+        +add_bot(), start(), answer(), vote()
         +another(), decide(), leave()
     }
     class QuestionEngine {
@@ -273,7 +307,8 @@ classDiagram
     direction LR
     class Screens {
         <<Compose>>
-        Start, Settings, Account, Question, Result
+        Home, Filter, Settings, Account, Saved
+        Question, Result, Place
         Join, Lobby, GroupQuestion, GroupResult
     }
     class RecommendViewModel {
@@ -288,7 +323,14 @@ classDiagram
     class AccountViewModel {
         +account: LiveData
         +signUp(), logIn(), google(), logOut()
+        +toggleBookmark(), clear()
     }
+    class Telemetry {
+        <<interface>>
+        +feature(), request(), error()
+    }
+    class FirebaseTelemetry
+    class None
     class RecommendRepository
     class RoomRepository
     class AuthRepository
@@ -301,6 +343,10 @@ classDiagram
     RecommendRepository --> ApiService
     RoomRepository --> RoomApi
     AuthRepository --> AuthApi
+    RecommendViewModel --> Telemetry
+    GroupViewModel --> Telemetry
+    Telemetry <|.. FirebaseTelemetry : release builds
+    Telemetry <|.. None : otherwise
 ```
 
 **Session state machine (solo).** A session asks questions until the engine proposes a menu (`guess`). Find another returns to questions or gives another proposal; undo goes back one step from any state. When no candidate is left, the session is `unavailable`.
@@ -316,18 +362,18 @@ stateDiagram-v2
     Guess --> Unavailable : every menu turned down
 ```
 
-**Room state machine.** Nobody joins after the start, and nobody can come back into a started room.
+**Room state machine.** Nobody joins after the start, and nobody can come back into a started room. In any state, when the host leaves, the next member in join order who is still there becomes host.
 
 ```mermaid
 stateDiagram-v2
     direction LR
     [*] --> lobby : create (host)
-    lobby --> lobby : join / leave
+    lobby --> lobby : join / leave / add bot (host)
     lobby --> asking : start (host, 2–8 members)
-    asking --> asking : round ends (all answered or 15 s)
+    asking --> asking : round ends (all answered or time limit)
     asking --> done : 4 rounds / engine stops / recommend now
-    done --> done : vote · another (host)
-    done --> [*] : decide (host)
+    done --> done : vote · find other places (host)
+    done --> [*] : decide (host, after confirming)
 ```
 
 ---
@@ -360,8 +406,8 @@ Metchu is inspired by adaptive guessing games like [Akinator](https://kr.akinato
 A candidate is either a **dish type** (restaurants) or a **campus sales menu**. A dish type enters once if at least one of its offers survives the filters, however many restaurants sell it; each offer keeps its real menu name, restaurant, price and coordinates for the result screen. Before any engine sees them, offers are filtered by:
 1. meal;
 2. allergies (an offer with a matching or **unknown** allergen tag is left out);
-3. distance: "nearby" keeps offers within 800 m straight-line;
-4. price range: ₩ under 8,000원, ₩₩ 8,000–14,999원, ₩₩₩ 15,000원 and up. Once a range is picked, offers without a price are dropped.
+3. areas: campus keeps the cafeteria menus; 서울대입구역 and 낙성대역 keep restaurant offers within 600 m and 500 m (straight line) of the station;
+4. price ranges: ₩ under 8,000원, ₩₩ 8,000–14,999원, ₩₩₩ 15,000원 and up, any combination. Unless all three are picked, offers without a price are dropped.
 
 A menu with an incomplete or outdated feature set is withheld.
 
@@ -376,6 +422,12 @@ A menu with an incomplete or outdated feature set is withheld.
 | Model | A few hundred parameters, NumPy | 562,123 parameters, PyTorch on CPU |
 | Food scoring | Hand-shaped likelihood of each answer | Learned acceptance probability per menu |
 | Question / stop | Information-gain rule with a threshold | Same value as input, plus a learned policy (PPO) |
+
+**Iteration 5: `personal.53.3`** (PR #76, deployed 2026-11-29). The description below is of `personal.53.1`; the new policy changes it as follows:
+- **Five answers** (Very much, A little, Doesn't matter, Not really, Not at all). An "I'm not sure" from an older app is read as "Doesn't matter", in the RL engine only; the decision tree, LLM and group engines keep their meanings.
+- **Joint training:** the predictor and the PPO policy are trained together (`posterior-v13-joint`) on the five-answer population `coherent-400k-v6-five`.
+- **Faster planning:** the engine scores the expected acceptance gain of all five answers on CPU, and skips question look-ahead once the question limit forces a proposal.
+- The [[Personal RL Training]] page still describes `personal.53.1`. Its update is owned by Mingyu Lee (PR #76).
 
 **Pipeline per step.** The model is *inductive*: it has no per-menu ID embedding, so it runs on any candidate set, including campus menus it never saw in training.
 
@@ -425,16 +477,16 @@ The value is 0.712 × mutual information + 0.288 × concentration. It is a heuri
 - **Per session:** a `PreparedCatalog` turns the session's candidates into tensors. The session keeps only its 53 answers, the turned-down mask and an RNG.
 - **Undo and snapshots:** undo restores the RNG state, so a re-asked step is the same. Snapshots (version 2) replay the events against a fingerprint of the checkpoint and the catalogue.
 
-**Model card** (deployment checked 2026-11-20)
+**Model card** (from `rl/assets/manifest.json` on `main` `c36c72b`; the Iteration 4 values in brackets)
 
 | Field | Value |
 |---|---|
-| Version | `personal.53.1`, feature version v3 |
-| Parameters | 562,123 |
-| Deployed checkpoint | PPO 64,643; deployment export over code revision `23e1e92` |
-| Repository-default checkpoint | PPO 42,759 in that revision's committed assets; distinct from the later deployment export |
-| Population | `coherent-400k-v5`, trained in the `posterior-v10` run |
-| Identity and selection evidence | [Recorded configuration and hashes](https://raw.githubusercontent.com/wiki/snuhcs-course/swpp-2026-project-team-11/assets/personal-rl/training-config.json); [[Testing Documentation]] Section 3.3 |
+| Version | `personal.53.3`, feature version v3 [`personal.53.1`] |
+| Parameters | 561,813 [562,123] |
+| Checkpoint | PPO 37,733, the committed assets [deployed: PPO 64,643; committed: 42,759] |
+| Population | `coherent-400k-v6-five`, `posterior-v13-joint` [`coherent-400k-v5`, `posterior-v10`] |
+| Selection score | 30.91 on the fixed 1,024-profile synthetic validation panel ([[Testing Documentation]] Section 3.4) |
+| `personal.53.1` record (Iteration 4) | [Recorded configuration and hashes](https://raw.githubusercontent.com/wiki/snuhcs-course/swpp-2026-project-team-11/assets/personal-rl/training-config.json); [[Testing Documentation]] Section 3.3 |
 
 **Training**
 
@@ -472,11 +524,16 @@ When a result is shown, the server gives the LLM the menu, its strongest feature
 |---|---|---|
 | **Session and room storage** | In server memory: sessions LRU-capped at 500, rooms at 200; versioned `snapshot()` for sessions | No extra infrastructure. A room keeps only what "Find another" needs after the result (satisfaction, beliefs, menus per restaurant), not the engine's fit tables. |
 | **Concurrency** | One lock per session or room, and a step index on every answer | A stale or repeated tap gets `409 stale_step` with the current state instead of answering twice. |
-| **Room rounds** | 15 s per round; a silent or departed member answers "not sure"; deadlines checked on every read | No timer thread: the phones' polling moves the round on. "Not sure" changes neither the member's belief nor how relevant the question's family is. |
+| **Room rounds** | The host's time limit per round (10, 15, 30 or 60 s); a silent or departed member answers "not sure"; deadlines checked on every read | No timer thread: the phones' polling moves the round on. "Not sure" changes neither the member's belief nor how relevant the question's family is. |
 | **Late poll replies** | The app sends no poll while its own request is out and drops a poll reply once a newer request has gone out | A slow poll could otherwise bring back old picks, and "Go here" would decide a place the host was not looking at. |
 | **Catalogue cache and prewarm** | The built restaurant catalogue is cached per (meal, allergies) for 5 min; the start screen calls `prewarm` | Building ~4,400 restaurant candidates took most of the 2–3 s Start. Each session gets its own copy of the offers, because distances are written into them. |
 | **Frozen RL model** | Checked-in weights with SHA-256 checksums, loaded once, CPU-only PyTorch from a locked uv environment | Reproducible serving on the mini PC; a changed file or feature order fails at load instead of giving wrong recommendations. |
 | **Accounts** | Own token table: random tokens, only their SHA-256 stored, one per device; no DRF or JWT | Small, revocable per device and independent of `SECRET_KEY`. The app keeps the token in its own preferences file, excluded from backup, and redacts `Authorization` in logs. |
+| **Host handoff** | When the host leaves, the next member in join order who is still in the room becomes host | The room survives the host's exit (UAT cycle 1), and the order is predictable for everyone. |
+| **Earlier picks kept** | "Find other places" appends picks with a `batch` number instead of replacing them | Members can still choose a place shown earlier, and its votes stay (i5-P2). |
+| **Test bots** | Server-side room members added by the host; each answers every question at once like the benchmark's `ResponseOracle` toward a random dish; they never vote, host or leave | One person can test Group Mode, also in the alpha. Every log line counts bots, `interaction_report` drops bot rooms, and the app stops counting room actions once a bot joins, so tests never reach the beta numbers. |
+| **Interaction log** | Opt-in by `METCHU_INTERACTION_LOG_DIR`; one JSON line per event in a daily file, pruned after 30 days; random IDs, no IPs, device IDs, names, room codes or question text; errors are logged, never raised | Enough to compute drop-off, completion and room outcomes for the beta without a database table or a third party. |
+| **Client telemetry** | Firebase behind the app's own `Telemetry` interface; only release builds (or `-Pmetchu.telemetry=on`) with `google-services.json` report; advertising-ID permissions removed; non-fatal reports carry exception types only | Developers' runs and UI tests never mix into the beta's numbers, and swapping or removing Firebase touches one class. |
 | **Bans** | Removed from the app; "Find another" is the one way past a dish | Dish types already group variants, so turning down a proposal covers the old food-group ban. Undo can bring a turned-down menu back. |
 | **Versioned tags** | `FEATURE_VERSION` (now v3), `ALLERGEN_VERSION`, `PREPROCESS_VERSION`; a change re-tags or re-resolves | A session never mixes old and new feature meanings, and an outdated allergen tag counts as unknown. |
 | **Third-party vs in-house** | LangChain + Pydantic for LLM output; `google-auth` for ID tokens; Credential Manager on Android; RL inference, the decision tree and the group engine in-house | Libraries handle protocols and schemas; the engines need custom math. |
@@ -486,4 +543,172 @@ When a result is shown, the server gives the LLM the menu, its strongest feature
 
 ## 3. Design Patterns
 
-*(To be documented in detail in Iteration 5)*
+Links point to `main` at `c36c72b`.
+
+| Pattern | Where | Use |
+|---|---|---|
+| **Strategy** (3.1) | `backend/recommend/sessions.py`, `question_engines/{decision_tree,rl,llm}/engine.py` | Interchangeable question engines behind one interface |
+| **Memento** (3.2) | `snapshot()` / `from_snapshot()` in each engine; caretaker `question_engines/benchmark/harness.py` | Save and restore an engine's state without exposing it |
+| **Null Object + Adapter** (3.3) | `client/…/data/telemetry/Telemetry.kt`, `FirebaseTelemetry.kt` | Telemetry that is Firebase in release builds and nothing elsewhere |
+| Repository | `client/…/data/repository/RecommendRepository.kt`, `RoomRepository.kt`, `AuthRepository.kt` | The only classes that call Retrofit; they reject incomplete replies (`SessionState.checked()`) |
+| Observer | `RecommendViewModel` (`LiveData`) observed by Compose screens (`observeAsState`) | MVVM: screens redraw when the state changes |
+| Facade | `backend/menus/services.py` (`get_catalog`, `get_store_catalog`) | Hides the ORM models, allergens and profiles from the engines |
+| Factory | `RecommendViewModelFactory` and the other `ViewModelProvider.Factory` classes; `EngineFactory` in the benchmark | Builds ViewModels with their repository; builds and restores engines |
+| Chain of Responsibility | `TimingInterceptor` in the OkHttp chain (`data/network/RetrofitInstance.kt`) | Times each request and passes it on |
+| Singleton | `question_engines/rl/policy.py` (`model()` cached once under a lock) | The frozen network loads once per process and is shared by every session |
+
+### 3.1 Strategy: question engines
+
+**Where.**
+- Context: `RecommendSession` ([`sessions.py` L156–183](https://github.com/snuhcs-course/swpp-2026-project-team-11/blob/c36c72b/backend/recommend/sessions.py#L156-L183)).
+- Strategies: `DecisionTreeEngine` (`question_engines/decision_tree/engine.py`), `RLEngine` (`rl/engine.py`), `LLMEngine` (`llm/engine.py`).
+
+**Problem.** The team built three ways to choose the next question:
+- an information-gain planner (pure Python and NumPy);
+- a frozen neural policy (PyTorch);
+- an LLM that needs an API key.
+
+The REST API, the interaction log, the reasons and the Android app had to behave the same with each, and the engine had to be selectable per session, from Settings and in the benchmark.
+
+**Why Strategy.**
+- One class with `if engine == …` branches would mix three algorithms and their dependencies; the decision tree must stay free of PyTorch and LLM code.
+- One endpoint set per engine would triple the API and the client.
+
+**Benefit.**
+- Everything after the constructor is engine-independent.
+- The RL engine (Iteration 3) and the five-answer policy (Iteration 5) were added behind the same calls; the step JSON the app reads did not change.
+- The benchmark drives all three engines through the same calls.
+
+```python
+if engine == "llm":
+    try:
+        self.engine = LLMEngine(candidates, config=config)
+    ...
+elif engine == "rl":
+    try:
+        self.engine = RLEngine(candidates, **config)
+    ...
+else:
+    self.engine = DecisionTreeEngine(candidates, schema, ...)
+self.engine.start()
+...
+def answer(self, question_id: str, answer_id: str) -> None:
+    step = self.engine.next_step()
+    if step["type"] != "question" or step["question_id"] != question_id:
+        raise StaleStep("That question is no longer the current step.")
+    ...
+    self.engine.answer(question_id, answer_id)
+```
+
+| Role | Component |
+|---|---|
+| Strategy interface | The shared engine methods (`start`, `next_step`, `answer`, `feedback`, `recommend_now`, `undo`, `snapshot`, `from_snapshot`, `answered`, `diagnostics`) and step types (`question`, `guess`, `recommendation`, `unavailable`). It is duck-typed: there is no abstract class, and the answer IDs come from `decision_tree/contracts.py`. |
+| Concrete strategies | `DecisionTreeEngine`, `RLEngine`, `LLMEngine` |
+| Context | `RecommendSession`: holds `self.engine` and adds the session rules (stale-step checks, locking, bans) |
+| Client | `recommend/views.py`, which passes the `engine` the app sent |
+
+The group engine has a different interface (one question for many members) and is not one of these strategies.
+
+### 3.2 Memento: engine snapshots
+
+**Where.**
+- Originators: `DecisionTreeEngine.snapshot` / `from_snapshot` ([`decision_tree/engine.py` L307–329](https://github.com/snuhcs-course/swpp-2026-project-team-11/blob/c36c72b/backend/question_engines/decision_tree/engine.py#L307-L329)), and the same pair in `RLEngine` and `LLMEngine`.
+- Caretaker: `EngineFactory.restore` and `_recommend_now` (`question_engines/benchmark/harness.py`).
+
+**Problem.** Each engine's state is private and different:
+- the decision tree's beliefs;
+- the RL engine's answers and random-number state;
+- the LLM's call history.
+
+The benchmark must branch a session at every question count and ask the copy to "recommend now" without disturbing the original. Later, sessions should survive a server restart.
+
+**Why Memento.**
+- `deepcopy` of a live engine would copy the shared catalogue, the PyTorch model and the LLM client, and could not be stored.
+- A pickle would tie saved state to the code layout.
+
+Instead, each engine exports a small JSON snapshot of what happened (configuration, events, the pending step) and rebuilds itself by replaying it.
+
+**Benefit.**
+- **Versioned:** `version` and `engine_version` (e.g. `POLICY_VERSION`, the RL `MODEL_VERSION`) reject a snapshot from another engine version.
+- **Fingerprinted:** a SHA-256 of the catalogue and configuration makes a restore against a different menu fail loudly, instead of restoring wrong state.
+- **No paid calls:** an LLM restore replays recorded steps and calls no API.
+
+```python
+def snapshot(self):
+    self.next_step()
+    return {"version": 1, "engine_version": POLICY_VERSION, "fingerprint": self.fingerprint,
+            "config": asdict(self.config), "planner_config": asdict(self.planner_config),
+            "events": copy.deepcopy(self._events), "pending": copy.deepcopy(self._descriptor)}
+
+@classmethod
+def from_snapshot(cls, candidates, feature_schema, snapshot, *, priors=None, context=None):
+    if not isinstance(snapshot, dict) or snapshot.get("version") != 1 or snapshot.get("engine_version") != POLICY_VERSION:
+        raise ValueError("Unsupported snapshot version")
+    ...
+    expected = engine.fingerprint
+    if snapshot.get("fingerprint") != expected:
+        raise ValueError("Snapshot data, context, prior, or configuration differs")
+    for event in snapshot["events"]:
+        engine._transition(event)
+    engine._set_pending(snapshot["pending"])
+    return engine
+```
+
+| Role | Component |
+|---|---|
+| Originator | Each engine: creates the memento (`snapshot()`) and restores from it (`from_snapshot()`) |
+| Memento | The returned dict: `version`, `engine_version`, `fingerprint`, `config`, `events`, `pending` (RL adds its random-number state) |
+| Caretaker | The benchmark harness: `branch = factory.restore(engine.snapshot())`; it never reads the contents |
+
+**Limits.**
+- Live sessions are still kept in memory. Persisting snapshots is planned (`sessions.py` docstring).
+- `undo()` replays the event log and does not use the memento.
+
+### 3.3 Null Object with Adapter: client telemetry
+
+**Where.**
+- Interface and null object: `Telemetry`, `Telemetry.None` ([`Telemetry.kt` L14–39](https://github.com/snuhcs-course/swpp-2026-project-team-11/blob/c36c72b/client/app/src/main/java/com/example/metchu/data/telemetry/Telemetry.kt#L14-L39)).
+- Adapter: `FirebaseTelemetry` (`FirebaseTelemetry.kt`).
+- Selection: `AppContainer.telemetry` ([`AppContainer.kt` L33–35](https://github.com/snuhcs-course/swpp-2026-project-team-11/blob/c36c72b/client/app/src/main/java/com/example/metchu/data/repository/AppContainer.kt#L33-L35)).
+- Users: the ViewModels and `TimingInterceptor`. Test double: `FakeTelemetry`.
+
+**Problem.** Crash, usage and response-time reports must go out from release builds that have the Firebase configuration. Developer builds, builds without that file and all tests must report nothing, and must not touch the Firebase SDK.
+
+**Why Null Object and Adapter.**
+- Checking `BuildConfig.TELEMETRY` or `null` at every call site (three ViewModels, the OkHttp interceptor) would spread build logic through the app.
+- Instead, callers depend on a small interface. `FirebaseTelemetry` adapts Analytics, Crashlytics and Performance to it, and a do-nothing `Telemetry.None` stands in everywhere else.
+
+**Benefit.**
+- **No branches at call sites:** callers run `telemetry.feature(...)` and `request(...).finish(...)` unconditionally.
+- **One switch:** turning telemetry off is one decision in `AppContainer`.
+- **Testable:** tests inject `FakeTelemetry` to check which features were counted.
+- **Contained:** Firebase workarounds stay in the adapter, such as logging a request with no reply as an Analytics event, because Performance drops traces without a status code.
+
+```kotlin
+interface Telemetry {
+    fun feature(name: String, params: Map<String, String> = emptyMap())
+    fun request(method: String, url: String): Request
+    fun error(error: Throwable)
+    ...
+    object None : Telemetry {
+        private val untimed = Request { _, _, _ -> }
+        override fun feature(name: String, params: Map<String, String>) = Unit
+        override fun request(method: String, url: String) = untimed
+        override fun error(error: Throwable) = Unit
+    }
+}
+
+// AppContainer
+var telemetry: (Context) -> Telemetry = {
+    (if (BuildConfig.TELEMETRY) FirebaseTelemetry.from(it) else null) ?: Telemetry.None
+}
+```
+
+| Role | Component |
+|---|---|
+| Target interface | `Telemetry` (with the nested `Request`) |
+| Adapter | `FirebaseTelemetry`; `from(context)` returns null when Firebase is not configured |
+| Adaptees | Firebase Analytics, Crashlytics, Performance |
+| Null object | `Telemetry.None` (and its no-op `untimed` request) |
+| Selector | `AppContainer.telemetry` |
+| Clients | `RecommendViewModel`, `GroupViewModel`, `AccountViewModel`, `TimingInterceptor` |

@@ -13,6 +13,7 @@
 | 1.6 | 2026-11-20 | Iteration 4: decisions on the UAT feedback (Section 4.3) and the [[UAT Analysis – Iteration 4]] page |
 | 1.7 | 2026-11-20 | Record deployed personal-RL training diagnostics, checkpoint provenance and synthetic dialogue examples |
 | 1.8 | 2026-11-29 | Iteration 5: Section 6 links the [[Beta Testing Plan]] |
+| 1.9 | 2026-12-04 | Iteration 5: owners of the new components; unit and integration results; the five-answer RL policy (3.4); UAT cycle 2 (4.4, [[UAT Analysis – Iteration 5]]); alpha plan and results, and telemetry (Section 6) |
 
 ## 1. Test Responsibility & Schedule
 
@@ -33,6 +34,12 @@ The author of a feature writes its tests and submits them in the same PR, as a s
 | Group engine and its benchmark (Iteration 4) | `backend/question_engines/group` | Bonjae Ku |
 | Rooms and group screens (Iteration 4) | `backend/recommend/rooms.py`, `client/…/ui/group` | Seungho Lee, Shinseo Kim |
 | Accounts (Iteration 4) | `backend/accounts`, `client/…/ui/account` | Shinseo Kim |
+| Bookmarks and history (Iteration 5) | `backend/accounts` (`Bookmark`, `HistoryEntry`), `client/…/ui/account/SavedScreen.kt` | Bonjae Ku, Seungho Lee |
+| Areas and price ranges (Iteration 5) | `backend/recommend/areas.py`, `prices.py` | Bonjae Ku, Seungho Lee |
+| Group rooms: host handoff, round time, test bots (Iteration 5) | `backend/recommend/rooms.py` | Bonjae Ku |
+| Group rooms: earlier restaurants, decision popup (Iteration 5) | `backend/recommend/rooms.py`, `client/…/ui/group` | Shinseo Kim |
+| Telemetry (Iteration 5) | `backend/recommend/interaction_log.py`, `interaction_report.py`, `client/…/data/telemetry` | Shinseo Kim |
+| Maps and the redesigned UI (Iteration 5) | `client/…/ui/result` (NAVER map), `client/…/ui/common` (mascot, design kit) | Seungho Lee |
 
 ### When
 
@@ -106,6 +113,63 @@ cd client
 ```
 
 ### 2.2 Results
+
+#### Iteration 5 (2026-12-04)
+
+Measured on `main` at `c36c72b` (all Iteration 5 PRs, #64–#82).
+- **Server:** Python 3.13 venv with `backend/requirements.txt` (PyTorch CPU) and the commands above.
+- **Android:** JDK 21, `./gradlew testDebugUnitTest createDebugUnitTestCoverageReport`, then `connectedDebugAndroidTest createDebugAndroidTestCoverageReport` on the Medium Phone emulator (Android 16). The coverage flags of 2.1 were added locally, as before.
+- ViewModels are measured per source file, including their nested classes.
+- **View:** the `ui.*` packages without the three ViewModels, measured on device.
+
+| Component | Frameworks | Target | Actual | Date | Command / Report |
+|---|---|:---:|:---:|:---:|---|
+| Decision tree engine | pytest, coverage.py | 90% | **95.0%** ✅ | 12/04 | `coverage run … -m pytest backend` |
+| LLM engine | pytest, coverage.py | 90% | **97.3%** ✅ | 12/04 | same |
+| RL engine | pytest, coverage.py | 90% | **88.2%** ❌ | 12/04 | same |
+| Group engine | pytest, coverage.py | 90% | **98.4%** ✅ | 12/04 | same |
+| REST API (`recommend`, incl. rooms and the interaction log) | pytest, coverage.py | 90% | **95.9%** ✅ | 12/04 | same |
+| Accounts (incl. bookmarks and history) | pytest, coverage.py | 90% | **95.5%** ✅ | 12/04 | same |
+| Menu pipeline (`menus`) | pytest, coverage.py | 80% | **93.6%** ✅ | 12/04 | same |
+| Benchmarks | pytest, coverage.py | 80% | **98.1%** ✅ | 12/04 | same |
+| Android Model (`data.model`, `.network`, `.repository`) | JUnit, MockWebServer, JaCoCo | 80% | **85.8%** ✅ | 12/04 | `./gradlew createDebugUnitTestCoverageReport` |
+| Android Model, new in Iteration 5 (`data.telemetry`, `.location`, `.auth`) | same | 80% | **50.0%** ❌ | 12/04 | same |
+| Android ViewModel: `RecommendViewModel` | JUnit, coroutines-test, JaCoCo | 80% | **89.7%** ✅ | 12/04 | same |
+| Android ViewModel: `GroupViewModel` | same | 80% | **84.8%** ✅ | 12/04 | same |
+| Android ViewModel: `AccountViewModel` | same | 80% | **87.7%** ✅ | 12/04 | same |
+| Android View (`ui.*`, on device) | Espresso, Compose UI test, JaCoCo | 60% | **83.6%** ✅ | 12/04 | `./gradlew createDebugAndroidTestCoverageReport` |
+
+Server total: 95% of 9,146 statements.
+
+| Suite | Tests | Passed | Failed | Skipped |
+|---|:---:|:---:|:---:|:---:|
+| Backend, `main` `c36c72b` | 815 (+175 subtests) | 815 | 0 | 0 |
+| Android JVM (`testDebugUnitTest`) | 286 | 286 | 0 | 0 |
+| Android on device (`connectedDebugAndroidTest`, Medium Phone emulator) | 107 | 107 | 0 | 0 |
+
+Short of target, and changes since Iteration 4:
+- **RL engine, 88.2%:** still only `rl/benchmark.py` (32 statements, 0%). The serving files are 93–100%; without that file the engine is at 95.9%. To be tested or removed (maintainer: Mingyu Lee).
+- **New Android data packages, 50.0% of 86 lines:**
+  - `FirebaseTelemetry` (28 lines, 0%) needs the Firebase SDK and the project's `google-services.json`, which tests do not have. Tests use `FakeTelemetry`; `Telemetry` and `TimingInterceptor` are at 100%.
+  - `GoogleSignIn.kt` (12 lines, 0%) wraps Google sign-in through Credential Manager.
+  - Both are left to on-device checks. No target is lowered.
+- **`AccountViewModel`** now passes (78.0% → 87.7%).
+- **The on-device suite was rerun in full:** 107 tests, none failed. Of the two order-dependent failures of Iteration 4, `aSavedLlmChoiceRunsRlAfterRelaunch` passed in the full run, and the other is no longer in the suite.
+- **CI gap, still open:** `backend/question_engines/group` is not in either CI job, so its tests run only in local `pytest backend`.
+
+Evidence:
+
+Server, `main` `c36c72b`:
+
+[[images/coverage-i5-backend.png]]
+
+Android, JVM unit tests:
+
+[[images/coverage-i5-client-unit.png]]
+
+Android, on-device UI tests:
+
+[[images/coverage-i5-client-device.png]]
 
 #### Iteration 4 (2026-11-20)
 
@@ -197,7 +261,7 @@ Android, on-device UI tests:
 
 ## 3. AI Module Testing
 
-The tools are the feature extraction benchmark (PR #13) and the engine benchmark with simulated users (PR #14, first run on the 2026-10-20 lunch menu). The simulated benchmarks' Iteration 3 results are still to be added here. Section 3.1 is the human evaluation, which checks the same two parts with people. Iteration 4 adds the Group Mode benchmark (3.2) and the status of the new RL policy (3.3).
+The tools are the feature extraction benchmark (PR #13) and the engine benchmark with simulated users (PR #14, first run on the 2026-10-20 lunch menu). The simulated benchmarks' Iteration 3 results are still to be added here. Section 3.1 is the human evaluation, which checks the same two parts with people. Iteration 4 adds the Group Mode benchmark (3.2) and the status of the new RL policy (3.3); Iteration 5 replaces that policy (3.4).
 
 ### 3.1 Human evaluation (i3-P21)
 
@@ -381,9 +445,36 @@ The full traces show why acceptance alone is insufficient: the accepted example 
 
 The 40,000-profile test partition was reserved and not used in these results. The partitions share the same simulator family and food catalogue; the popularity priors and response model are construction assumptions. The Iteration 3 engine benchmark used 33-feature engines, and the 2026-11-16 UAT predates this model's migration. Neither result is evidence for this exported checkpoint. A separately frozen 53-feature policy benchmark and a current-model user evaluation remain pending; cases and pass thresholds must be committed before reporting those results (maintainer: Mingyu Lee).
 
+### 3.4 Iteration 5: five-answer policy `personal.53.3`
+
+Since PR #76 (2026-11-29) the solo default is `personal.53.3`. The tables of 3.3 stay as the record of `personal.53.1`.
+
+| | `personal.53.1` (Iteration 4) | `personal.53.3` (Iteration 5) |
+|---|---|---|
+| Answers the policy reads | Six, including "I'm not sure" | Five: Very much, A little, Doesn't matter, Not really, Not at all. "I'm not sure" from older apps is read as "Doesn't matter" (RL only) |
+| Training | Predictor first, then PPO with the predictor frozen | Predictor and policy trained jointly (`posterior-v13-joint`) |
+| Synthetic population | `coherent-400k-v5` | `coherent-400k-v6-five` |
+| Checkpoint | PPO 64,643 (deployed) | PPO 37,733 |
+| Parameters | 562,123 | 561,813 |
+
+**Recorded results** (PR #76; `backend/question_engines/rl/assets/manifest.json`):
+
+| Measure | Value |
+|---|---:|
+| Score on the fixed 1,024-profile synthetic validation panel | 30.91 |
+| Acceptance on that panel | 99.12% |
+| Questions on average | 7.19 |
+| Ordering checks (3) | All passed |
+| CPU time per step, median: campus lunch, 103 candidates | 116–137 ms |
+| CPU time per step, median: all 384 candidates | 251–280 ms |
+
+- **Not an independent test.** The panel was also used to select the checkpoint, and it comes from the same simulator family as training.
+- **Still pending:** the frozen 53-feature policy benchmark, with cases and thresholds committed before it runs (maintainer: Mingyu Lee).
+- **The beta is the first measurement with real users.** Its AI quality thresholds are fixed in the [Beta Testing Plan, Section 4](Beta-Testing-Plan#4-app-specific-ai-quality-evaluation).
+
 ## 4. Acceptance Testing
 
-In-class UAT on 2026-11-16: testers from other teams run key stories 1–6 on that day's live menu. The stories and their pass criteria are fixed in [Requirements & Specifications, Section 5.1](Requirements-&-Specifications#51-key-user-stories-for-uat).
+In-class UAT, cycle 1 on 2026-11-16 (4.3) and cycle 2 on 2026-11-23 (4.4): testers from other teams run key stories 1–6 on that day's live menu. The stories and their pass criteria are fixed in [Requirements & Specifications, Section 5.1](Requirements-&-Specifications#51-key-user-stories-for-uat).
 
 ### 4.1 Plan
 
@@ -439,6 +530,42 @@ Totals: tester 1 55 accepted, 2 rejected, 4 not tested; tester 2 60 accepted, 1 
 | Settings could use an explicit Save for allergies | 4 / 5 | **Won't change:** each choice is saved when tapped. |
 
 The full analysis, with each rejected step and the plan for cycle 2, is in [[UAT Analysis – Iteration 4]].
+
+### 4.4 Results, cycle 2 (2026-11-23)
+
+**Setup.**
+- **Testers:** two students from other teams and the TA.
+- **Build:** the end-of-Iteration 4 app (`main` `af9a46e`), English.
+- **Script:** 34 steps over the same requirements in the [cycle 2 sheet](https://docs.google.com/spreadsheets/d/1bcuT_5MhlKgTW9-uNhhpIbGSmEc8BomxjBnImNJ0fMo/edit?usp=sharing).
+
+**Changes since cycle 1:**
+- The script went from 61 steps to 34.
+- The two all-19-allergen boundary steps were rewritten.
+- "Recommend now" with 0 answers was dropped.
+- Group steps were added for voting, the host's "Find another", "Go here", leaving a started room and guest names.
+
+| Key story | Tester 1 | Tester 2 | TA | Verdict |
+|---|---|---|---|:---:|
+| 1. Solo decision (8 steps) | 8 A | 8 A | 8 A | ✅ all; each accepted a dish within 3 proposals and 2 minutes |
+| 2. Another menu (4) | 4 A | 4 A | 3 A, 1 R | ✅ testers 1–2; TA got a variant (돼지고기구이 → 소금삼겹) |
+| 3. Constraints (6) | 6 A | 5 A, 1 R | 1 A, 5 NT | ⚠️ tester 2: 생선구이 proposed with mackerel chosen |
+| 4. Nearby restaurants (3) | 3 A | 3 A | 2 A, 1 NT | ✅ |
+| 5. Group Mode (13) | 9 A, 4 NT | 12 A, 1 R | 3 A, 10 NT | ⚠️ tester 2: 꽃게탕 shown with crab chosen; whose dish is not recorded |
+| 6. Personalization | – | – | – | Not in the script; not implemented |
+
+A = accepted, R = rejected, NT = not tested. Totals: 79 accepted, 3 rejected, 20 not tested of 102. Mean satisfaction 4.13 / 4.50 / 4.88.
+
+- **Key findings:**
+  - The core solo flow passed for everyone.
+  - Voting and the host's "Find another" (Iteration 4) passed in their first UAT.
+  - The two allergy rejections are not yet explained. Both are to be reproduced before the beta build freeze (12/06). Wrong allergy handling is critical in the [[Beta Testing Plan]].
+- **Changed in Iteration 5 after this session:**
+  - The host role passes on when the host leaves (PR #66).
+  - The round time is adjustable (PR #67).
+  - Places are chosen by area instead of distance (PRs #70, #72).
+  - Places have labelled menu and map buttons, and the agree heart shows the user's own vote (PR #77).
+
+Each rejected step, the feedback and the deviations: [[UAT Analysis – Iteration 5]].
 
 ## 5. Heuristic Evaluation
 
@@ -526,6 +653,118 @@ Other issues (Section 5.3):
 - **"Nearby" lists only a few restaurants:** new sessions default to "Anywhere" (i4-A27, PR #63). The note "None within a 10-minute walk, so all are listed." predates the evaluation.
 - **Still open**, each rated 1 or unrated by one evaluator, so ranked below Group Mode and the engine: the breakfast label after breakfast time; the recommended dish is highlighted in the restaurant's menu but not moved to the top; an explicit "None" allergy option; a distance slider, a target location with a radius, and opening hours; question categories and images.
 
+### 5.7 Iteration 5 follow-up
+
+| # | Issue | Change in Iteration 5 | Still open |
+|:---:|---|---|---|
+| 1 | No photos and no directions | The redesigned result labels "Directions" and "Open in maps" on every place (PR #77). The map is NAVER's (PR #78). | **Photos:** not added. The redesign went to the mascot and the flow instead. |
+| 2 | Nothing carries over between sessions | Bookmarks per restaurant and a history of recommendations, kept per account (i5-P25, i5-A4; PRs #69, #71) | Saved preferences that skip questions; personalization (key story 6) |
+| 4 | Users lose track of the current state | The home screen carries the "metchu!" wordmark and the mascot (PR #77), the logo the evaluation asked for | How many questions remain: asked again in the alpha (Section 6.2) |
+| 5.3 | A target location with a radius | Several areas (campus, 서울대입구역, 낙성대역) and several price ranges can be picked (PRs #70, #72) | Opening hours; a distance slider (dropped with distances) |
+
 ## 6. Alpha & Beta Testing
 
-The plan, with objectives, metrics, thresholds and bug handling, is [[Beta Testing Plan]] (2026-11-29). Results will be added here after the beta (2026-12-07 – 12-11).
+The beta plan, with objectives, metrics, thresholds and bug handling, is [[Beta Testing Plan]] (2026-11-29). This section adds the alpha test and the telemetry.
+
+### 6.1 Alpha plan
+
+- **Participants and setting:**
+  - In class on 2026-11-30, with four students from other teams assigned by the course.
+  - In person, with the team present.
+  - The app was installed before the session from an APK built from `main` on 2026-11-29. The exact commit was not recorded.
+  - For Group Mode a team member, or test bots added by the host, was the second member.
+- **Scenarios** ([alpha sheet](https://docs.google.com/spreadsheets/d/1Z1ie7K7Ef-V5Viy2Gb4F4xbif_1nnc_LelCt7Odh4XQ/edit?usp=sharing), "Team Info"):
+  - They follow the UAT key stories, each with a goal, steps, a completion criterion and a target time:
+
+    | ID | Scenario | Target |
+    |---|---|:---:|
+    | S1 | Decide what to eat alone | 3 min |
+    | S2 | Avoid my allergens | 3 min |
+    | S3 | Eat near me or near the station | 3 min |
+    | S4 | Change my mind without starting over | 3 min |
+    | S5 | Decide together in Group Mode | 5 min |
+
+  - The scenario texts were written for the Iteration 4 app. A notes column told testers what had changed: "Place" instead of "Nearby", no walking times, the heart instead of the "Popular" tag, and the yellow "+" for "Find another".
+- **Recorded per tester:**
+  - completion per scenario (unaided / with difficulty / failed), where they got stuck, and comments;
+  - the System Usability Scale (SUS);
+  - five questions: errors, would you eat the first dish (1–5), unclear questions, group timing, would you use it again;
+  - free comments.
+- **Telemetry rehearsal:** before the beta, confirm that Firebase and the server interaction log receive data from the alpha build ([Beta Testing Plan, 3.2](Beta-Testing-Plan#32-metrics)).
+- **Feedback and bugs:** the same channels and severity rules as the beta ([Beta Testing Plan, Section 5](Beta-Testing-Plan#5-feedback-survey-and-bug-handling)).
+
+### 6.2 Alpha results
+
+**2026-11-30, 4 testers.** Two worksheets carry a birth date in the date field; all four tested on 11/30.
+- **Prior experience:** "a little" for two testers, "none" for two.
+- **Match with the target user (1–5):** 4, 4, 1, 3. The tester who rated 1 always eats at the cafeteria and eats everything.
+
+| Scenario | Unaided | With difficulty | Failed |
+|---|:---:|:---:|:---:|
+| S1 Solo decision | 4 | – | – |
+| S2 Allergens | 4 | – | – |
+| S3 Area and directions | 2 | 1 | 1 |
+| S4 Change my mind | 2 | 2 | – |
+| S5 Group Mode | 3 | 1 | – |
+
+| Measure | Result |
+|---|---|
+| Crashes, freezes or errors (Q1) | None reported |
+| SUS | 82.5, 67.5, 90.0, 85.0; **mean 81.3** |
+| Would eat the first dish (Q2, 1–5) | 4, 4, 3, 4; mean 3.75 |
+| Enough time in group rounds (Q4) | Yes (3 answers) |
+| Telemetry rehearsal | Firebase (Analytics, Crashlytics, Performance) and the server interaction log both received the alpha's data |
+
+**Issues found.**
+- Nothing was critical: no crash, and no allergen in any proposal (S2 passed for all four).
+- Severities are proposed on the [beta scale](Beta-Testing-Plan#53-severity-and-priority).
+- All issues are open on 2026-12-04. The PM triages them before the beta build freeze (2026-12-06), and owners and target builds are set then.
+
+| # | Issue (testers) | Severity | Analysis |
+|:---:|---|:---:|---|
+| 1 | No "Nearby" and no recommendation from the current location; one tester gave up on S3 (T1, T2) | minor | **By design:** since i5-A1 the server gets no location; places are chosen by area. The S3 text still said "Nearby". The beta instructions must describe areas. |
+| 2 | The map's location button did not move to the tester's position (T2) | minor | Not reproduced yet. The location is used only on the phone (PR #78). |
+| 3 | The yellow "+" was not recognized as "Find another" (T2, T3) | minor | Icon-only control |
+| 4 | The progress bar did not match the answers given; no sign of how many questions remain (T2) | minor | The UAT TA asked for the same (remaining menus) |
+| 5 | In Group Mode, "Go here" was hard to find and agreeing was unclear (T2) | minor | The scenario still named the removed "Popular" tag |
+| 6 | Near-identical menus count as different dishes: (따로국밥)순대국 vs 순대국 (T1) | minor | Campus menus are not grouped into dish types. Same as UAT cycle 2. |
+| 7 | Setup does not make clear that an account is needed for bookmarks (T1) | cosmetic | |
+| 8 | Bookmarked restaurants are not shown together on a map (T1) | cosmetic | Each opens alone on a map today |
+| 9 | The reason reads the same whatever the answers; wants to know why the dish was chosen (T1, T2) | minor | AI quality; the beta survey rates it ([Beta Testing Plan, 4.1](Beta-Testing-Plan#41-quality-dimensions-and-thresholds)) |
+| 10 | Some questions feel repetitive (T2) | minor | AI quality; the beta reports drop-off per question |
+| 11 | Feature requests: more than one question round in a room (T1); specialty restaurants first, e.g. a 돈까스 restaurant for 돈까스 (T4); "hot now" menus (T4); a mini-game (T3) | – | Not planned for the beta |
+
+**What testers liked.** The UI was easy to follow, and the mascot was liked (T3, T4). Allergens were avoided. "Recommend now" suits people who decide on a whim (T1). The app finds unexpected dishes (T4).
+
+**Fixed before the beta:** none yet. The beta plan's thresholds and objectives are unchanged.
+
+### 6.3 Telemetry
+
+What the app and server record, how each metric is calculated, and the privacy rules are defined in the [Beta Testing Plan, Section 3](Beta-Testing-Plan#3-telemetry-and-instrumentation-plan). In short:
+
+| Source | Data | Implemented in |
+|---|---|---|
+| Firebase Analytics | One event per user action (26 `Feature` events, e.g. `solo_start`, `solo_find_another`, `directions_open`, `room_decide`), `request_failed`, active users | i5-A22, PR #79 |
+| Firebase Crashlytics | Crashes, ANRs, non-fatal reports with exception types only | i5-A22 |
+| Firebase Performance | Response time and status per endpoint; IDs and room codes replaced by `:id` / `:code` | i5-A22 |
+| Server interaction log | Each solo step and the app events (home, resume, directions, bookmark, background); room events (create … decide, leave, end). Daily JSONL, kept 30 days; summarised by `manage.py interaction_report` | i5-A10, i5-A13, PRs #73, #74 |
+
+- **Which builds report:** only release builds, and debug builds made with `-Pmetchu.telemetry=on`. Developers' runs and UI tests never report.
+- **Excluded from the numbers:** rooms with test bots are left out by `interaction_report`, and the app stops counting room actions once a bot joins.
+
+**Metrics and the user stories they measure**
+
+| Key story ([Requirements, 5.1](Requirements-&-Specifications#51-key-user-stories-for-uat)) | Metric | Beta threshold |
+|---|---|---|
+| 1. Solo decision | Completion (directions, map or bookmark opened) among sessions that reached a proposal; median questions and seconds to the first proposal; drop-off per question | ≥ 50%; ≤ 8 questions; ≤ 60 s; drop(k) ≤ 15% |
+| 2. Another menu | "Find another" presses before completion | Median ≤ 2 |
+| 3. Constraints | Not measured by telemetry: allergy choices are logged only at session start, and correctness is checked by tests and the UAT | – |
+| 4. Nearby restaurants | Areas and price ranges chosen at start (in the server log) | No threshold |
+| 5. Group Mode | Room completion; timed-out answers per round; minutes from start to decision | ≥ 60%; ≤ 20%; ≤ 5 min |
+| Non-functional: reliability, latency | Crash-free users, ANR rate, request error rate, p90 response time per endpoint | ≥ 99%; < 1%; < 2%; ≤ 3 s |
+
+### 6.4 Beta
+
+- **Release:** the ONE Store build, versionCode 2 (version 1.1), with the same APK on Google Drive. It is frozen on 2026-12-06 after the alpha triage, and its commit is recorded here then.
+- **Testing period:** 2026-12-07 – 12-11.
+- **Results:** the beta's results and bugs will be added here after it ends.
