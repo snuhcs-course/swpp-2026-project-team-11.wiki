@@ -13,7 +13,7 @@
 | 1.6 | 2026-11-04 | Competitive landscape: named the competitors, added Siksha, and stated how Metchu! differs |
 | 1.7 | 2026-11-06 | Replaced the five UAT stories with the six key stories presented at the Iteration 3 TA meeting (final) and linked them to US-1 to US-13 |
 | 1.8 | 2026-11-20 | Iteration 4: Group Mode (US-13 implemented), optional accounts (US-14), price range (US-15); restaurant menus grouped into dish types; bans removed (US-10); UAT story status; new screens, failure cases and non-functional requirements |
-| 1.9 | 2026-12-04 | Iteration 5: places chosen by area instead of distance, with the location kept on the phone; several price ranges; bookmarks and history (US-16); Group Mode changes (time limit, host handoff, decision confirm); five-step answers; redesigned screens; telemetry and privacy requirements; UAT cycle 2 status |
+| 1.9 | 2026-12-04 | Iteration 5: places chosen by area instead of distance, with the location kept on the phone; several price ranges; bookmarks and history (US-16); Group Mode changes (time limit, host handoff, decision confirm); five-step answers; redesigned screens; telemetry and privacy requirements; UAT cycle 2 status; Iteration 5 wireframe from emulator captures |
 
 ## 2. Project Abstract
 
@@ -139,7 +139,7 @@ As a user with a food allergy, I want to register it once, so that the app never
 
 **US-6. Correct a mistake** (implemented)
 As a user who tapped the wrong answer, I want to undo it, so that I can correct it without starting over.
-- **Given** I have answered at least one question, **when** I tap ‹ or tap an earlier question in the list, **then** the app returns to that question and I can answer it again.
+- **Given** I have answered at least one question, **when** I tap Back, **then** the app returns to the previous question and I can answer it again.
 
 **US-7. Get a proposal right away** (implemented)
 As a user in a hurry, I want to skip the remaining questions, so that I get a proposal from what I have answered so far.
@@ -213,31 +213,38 @@ As a returning user, I want to bookmark restaurants and see what I was recommend
 
 ## 7. User Interface Requirements
 
-The screens were redesigned in Iteration 5 around the mascot 메추리 (Churi), who speaks in the first person. The wireframe below shows the Iteration 3 solo flow; the tables describe the current screens. Black arrows are user input, grey arrows go back, and the red row shows the failure cases.
+The screens were redesigned in Iteration 5 around the mascot 메추리 (Churi), who speaks in the first person. The wireframe below is built from emulator captures of the app on `main` `c36c72b` (English, the 2026-11-02 lunch menu, RL engine, test bots in the room). Black arrows are user input, grey arrows go back, and the red row shows the failure cases. The Iteration 3 wireframe is kept as [wireframe-i3.png](https://raw.githubusercontent.com/wiki/snuhcs-course/swpp-2026-project-team-11/images/wireframe-i3.png).
 
-[[images/wireframe-i3.png]]
+[[images/wireframe-i5.png]]
 
 ### 7.1 Screens
 
+Numbers match the wireframe.
+
 | # | Screen | Purpose | What the user can do | What is not allowed |
 |---|---|---|---|---|
-| 1 | Intro (first launch) | Set the language, explain location, set allergies | Pick 한국어 or English; "Allow location" or "Not now"; pick any allergens or none | Skipping the language |
-| 2 | Home | Start, or go to a room | "Find my meal"; "Create a room"; "Join by code"; "Back to your last session" after leaving one; Settings | — |
-| 3 | Filter | Choose what to search | Meal (one of Breakfast, Lunch, Dinner); Place (any of Campus, SNU Stn, Nakseongdae); Price (any of ₩, ₩₩, ₩₩₩); for a room also the time limit (10, 15, 30, 60 s); Start | Starting with no place or no price range (Start reads "Pick a place" / "Pick a price range") |
-| 4 | Settings | Account, saved lists, allergies, engine, location | Log in or sign up, Google, log out; Bookmarks; History; allergen chips; RL or Decision tree; "Location permission" asks again; map legal notice and licences | Picking the LLM engine ("Not available now") |
-| 4a | Account | Log in or sign up | Switch between log in and sign up; "Continue with Google" | An empty or taken username; a password the server rejects (the error shows under the form) |
-| 4b | Bookmarks / History | Places saved or recommended before | Open one: it is shown alone on a map with "Directions" and "Open in maps" | Opening either while signed out (asks to log in) |
-| 5 | Question | Answer one question | Pick one of five steps (Not at all … Very much); Back undoes; tap a past question to go back to it; "Recommend now" after one answer; Home | Free text; "Recommend now" before the first answer |
-| 6 | Result | The proposed dish and where to get it | Read the reason; tap a pin or a place; per place "All menus", "Directions", "Open in maps", and the star (signed in); yellow "+" → "Find another"; Back | Accepting explicitly: the user simply goes to eat |
-| 7 | All menus | Everything that place serves at that meal | Scroll; close | Picking a dish from the list |
-| G1 | Name / Join | Name for guests; the room code | Type a name; type 4 digits on the keypad; Join | Joining with fewer than 4 digits or no name |
+| 1–4 | Hello, Language, Location, Allergies (first launch) | Set the language, explain location, set allergies | Start; pick 한국어 or English; "Allow location" or "Not now"; pick any allergens or none; Back to the previous step | Skipping the language |
+| 5 | Home | Start, or go to a room | "Find my meal"; "Create a room"; "Join by code"; "Back to your last session" after leaving one; Settings (gear) | — |
+| 6 | Filter | Choose what to search | Meal (one of Breakfast, Lunch, Dinner); Place (any of Campus, SNU Stn, Nakseongdae); Price (any of ₩, ₩₩, ₩₩₩); Start | Starting with no place or no price range (Start reads "Pick a place" / "Pick a price range") |
+| 7 | Question | Answer one question | Pick one of five steps (Not at all … Very much), then Continue; "Recommend now" after one answer; Back undoes the last answer; Home | Free text; "Recommend now" before the first answer |
+| 8–9 | Proposal, Reason | Reveal the dish, then why it fits | Continue; Back | — |
+| 10 | Result | The dish and where to get it | Tap a pin or a place; per place "All menus", "Directions", "Open in maps", and the star (signed in); "+" → "Find another"; tap the dish name for the dishes found so far; Home | Accepting explicitly: the user simply goes to eat |
+| 11 | All menus | Everything that place serves at that meal, the found dish highlighted | Scroll; tap "All menus" again to close | Picking a dish from the list |
+| 12 | Dishes so far | Switch between the dishes proposed in this session | Pick one | — |
+| 13 | Settings | Account, saved lists, allergies, location, language | Bookmarks; History; Allergies (the same chips as 4); "Location permission" asks again; Language; map legal notice and licences; Developer menu (engine: RL or Decision tree; reset; delete bookmarks or history) | Picking the LLM engine ("Not available now") |
+| 14 | Log in / Sign up | Sign in to keep bookmarks and history | Switch between log in and sign up; "Continue with Google" | An empty or taken username; a password the server rejects (the error shows under the form) |
+| 15, 17 | Bookmarks, History | Places saved or recommended before | Open one | Opening either while signed out (14 opens instead) |
+| 16 | Saved place | One restaurant on a map | "Directions"; "Open in maps"; remove the bookmark | — |
+| G0 | Guest name | A name for a signed-out member | Type a name; Next | Next with no name |
+| G1 | Room choices | The room's meal, places, price ranges and time limit | Pick them as in 6, plus 10, 15, 30 or 60 s; "Create a room" | As in 6 |
 | G2 | Lobby | Wait for friends | "Send invite"; see members and their allergies; host: "Start · N", "+ Add a test bot"; Leave room | Starting alone |
-| G3 | Group question | Answer the shared question | Answer within the time limit; see "n of N answered"; host: "Recommend now" after the first round; Back asks before leaving | Seeing others' answers; changing an answer; coming back after leaving |
-| G4 | Group result | Restaurants with each member's dish | Switch restaurants (list, pins); the heart: "Agree n"; host "+": "Go here", "Find other places" | Voting after the host has decided |
-| G5 | Decide | Confirm the place | Host: "Shall we go with A?" → "Decide" or "Go back"; then every phone shows "It's A! See you there!" | Deciding twice |
-| F1 | Nothing to recommend | Explain why no dish can be proposed | Back | Anything else |
-| F2 | Request failed | Explain a failed request without losing the screen | Try again | Nothing extra is blocked |
-| F3 | Session lost | The server no longer has the session | Start again | — |
+| G3 | Group question | Answer the shared question | Answer within the time limit; see "n of N answered"; host: "Recommend now" after the first round; Leave room asks first | Seeing others' answers; changing an answer; coming back after leaving |
+| G4–G5 | Group result, host menu | Restaurants with each member's dish | Switch restaurants (list, pins); the heart: "Agree n"; host "+": "Go here", "Find other places" | Voting after the host has decided |
+| G6–G7 | Confirm, Decided | Settle the place | Host: "Shall we go with A?" → "Decide" or "Go back"; then every phone shows "It's A! See you there!" | Deciding twice |
+| G8 | Join by code | Enter a room code | Type 4 digits on the keypad; Join | Joining with fewer than 4 digits |
+| F1 | Nothing to recommend | Explain why no dish can be proposed | Go back | Anything else |
+| F2 | Request failed | Explain a failed request; the screen underneath is kept | Try again | Nothing extra is blocked |
+| F3 | Session lost | The server no longer has the session | Go back and start again | — |
 
 While a request is running, the tapped control stays highlighted and further taps are ignored.
 
