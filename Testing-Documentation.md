@@ -13,7 +13,7 @@
 | 1.6 | 2026-11-20 | Iteration 4: decisions on the UAT feedback (Section 4.3) and the [[UAT Analysis – Iteration 4]] page |
 | 1.7 | 2026-11-20 | Record deployed personal-RL training diagnostics, checkpoint provenance and synthetic dialogue examples |
 | 1.8 | 2026-11-29 | Iteration 5: Section 6 links the [[Beta Testing Plan]] |
-| 1.9 | 2026-12-04 | Iteration 5: owners of the new components; unit and integration results; the five-answer RL policy (3.4); UAT cycle 2 (4.4, [[UAT Analysis – Iteration 5]]); alpha plan and results, and telemetry (Section 6) |
+| 1.9 | 2026-12-04 | Iteration 5: owners of the new components; unit and integration results; the five-answer RL policy (3.4) and the status of each declared AI evaluation (3.5); UAT cycle 2 (4.4, [[UAT Analysis – Iteration 5]]); alpha plan and results, and telemetry (Section 6) |
 
 ## 1. Test Responsibility & Schedule
 
@@ -82,6 +82,10 @@ Integration tests are part of the same suites:
 | Android: View | `MainActivity` (on device) | 60% | Drawing code; checked by UI tests, not unit tests. |
 
 *Added in v1.4, no existing target changed:* the Iteration 4 components take the target of their layer. The RL and group engines are "Server: engines" (90%), `accounts` and the rooms in `recommend` are "Server: API" (90%), and `GroupViewModel` and `AccountViewModel` are "Android: ViewModel" (80%).
+
+*Added in v1.9, no existing target changed:*
+- The Iteration 5 packages `data.telemetry`, `data.location` and `data.auth` are "Android: Model" (80%).
+- The Compose UI replaced the single `MainActivity` view in Iteration 3, so "Android: View" (60%) is measured over all `ui.*` packages except the three ViewModels.
 
 **Scope and exclusions**
 - Server: test files, migrations, `__init__.py`. Entry points (`manage.py`, `env.py`, `asgi.py`, `wsgi.py`) and settings are measured but have no target.
@@ -472,6 +476,18 @@ Since PR #76 (2026-11-29) the solo default is `personal.53.3`. The tables of 3.3
 - **Still pending:** the frozen 53-feature policy benchmark, with cases and thresholds committed before it runs (maintainer: Mingyu Lee).
 - **The beta is the first measurement with real users.** Its AI quality thresholds are fixed in the [Beta Testing Plan, Section 4](Beta-Testing-Plan#4-app-specific-ai-quality-evaluation).
 
+### 3.5 Iteration 5 status of the declared evaluations
+
+No frozen evaluation set or threshold was changed in Iteration 5.
+
+| Evaluation | Declared in | Iteration 5 |
+|---|---|---|
+| Feature extraction review (3.1.1) | Iteration 3 | Not rerun. Its result describes the 33-feature v2 data and was not repeated on the 53-feature v3 data. |
+| Recommendation user study (3.1.2) | Iteration 3 | No result reported yet. |
+| Group Mode benchmark (3.2) | Iteration 4 | Not rerun on the v3 schema (same as Iteration 4). |
+| Personal RL policy (3.3, 3.4) | Iteration 4 | New policy `personal.53.3`; only its synthetic selection-panel numbers exist. The frozen benchmark is still pending. |
+| Beta AI quality ([Beta Testing Plan, 4.1](Beta-Testing-Plan#41-quality-dimensions-and-thresholds)) | Iteration 5, before the beta | Measured during the beta (12/07–12/11). |
+
 ## 4. Acceptance Testing
 
 In-class UAT, cycle 1 on 2026-11-16 (4.3) and cycle 2 on 2026-11-23 (4.4): testers from other teams run key stories 1–6 on that day's live menu. The stories and their pass criteria are fixed in [Requirements & Specifications, Section 5.1](Requirements-&-Specifications#51-key-user-stories-for-uat).
@@ -548,12 +564,12 @@ The full analysis, with each rejected step and the plan for cycle 2, is in [[UAT
 |---|---|---|---|:---:|
 | 1. Solo decision (8 steps) | 8 A | 8 A | 8 A | ✅ all; each accepted a dish within 3 proposals and 2 minutes |
 | 2. Another menu (4) | 4 A | 4 A | 3 A, 1 R | ✅ testers 1–2; TA got a variant (돼지고기구이 → 소금삼겹) |
-| 3. Constraints (6) | 6 A | 5 A, 1 R | 1 A, 5 NT | ⚠️ tester 2: 생선구이 proposed with mackerel chosen |
+| 3. Constraints (6) | 6 A | 5 A, 1 R | 1 A, 5 NT | ⚠️ tester 1 passed; tester 2 rejected the all-19 boundary (생선구이 proposed with mackerel chosen) |
 | 4. Nearby restaurants (3) | 3 A | 3 A | 2 A, 1 NT | ✅ |
-| 5. Group Mode (13) | 9 A, 4 NT | 12 A, 1 R | 3 A, 10 NT | ⚠️ tester 2: 꽃게탕 shown with crab chosen; whose dish is not recorded |
+| 5. Group Mode (13) | 9 A, 4 NT | 12 A, 1 R | 3 A, 10 NT | ⚠️ tester 1 passed the steps run; tester 2 rejected the all-19 boundary (꽃게탕 shown with crab chosen; whose dish is not recorded) |
 | 6. Personalization | – | – | – | Not in the script; not implemented |
 
-A = accepted, R = rejected, NT = not tested. Totals: 79 accepted, 3 rejected, 20 not tested of 102. Mean satisfaction 4.13 / 4.50 / 4.88.
+A = accepted, R = rejected, NT = not tested. Totals: 79 accepted, 3 rejected, 20 not tested of 102. Mean satisfaction: tester 1 4.13, tester 2 4.50, TA 4.88. Each step's scenario and acceptance criterion is in the sheet; the criteria per requirement are summarized in [[UAT Analysis – Iteration 5]].
 
 - **Key findings:**
   - The core solo flow passed for everyone.
@@ -695,7 +711,7 @@ The beta plan, with objectives, metrics, thresholds and bug handling, is [[Beta 
 
 ### 6.2 Alpha results
 
-**2026-11-30, 4 testers.** Two worksheets carry a birth date in the date field; all four tested on 11/30.
+**2026-11-30, 4 testers.** Two worksheets have a wrong date in the date field; all four tested on 11/30.
 - **Prior experience:** "a little" for two testers, "none" for two.
 - **Match with the target user (1–5):** 4, 4, 1, 3. The tester who rated 1 always eats at the cafeteria and eats everything.
 
@@ -724,12 +740,12 @@ The beta plan, with objectives, metrics, thresholds and bug handling, is [[Beta 
 |:---:|---|:---:|---|
 | 1 | No "Nearby" and no recommendation from the current location; one tester gave up on S3 (T1, T2) | minor | **By design:** since i5-A1 the server gets no location; places are chosen by area. The S3 text still said "Nearby". The beta instructions must describe areas. |
 | 2 | The map's location button did not move to the tester's position (T2) | minor | Not reproduced yet. The location is used only on the phone (PR #78). |
-| 3 | The yellow "+" was not recognized as "Find another" (T2, T3) | minor | Icon-only control |
-| 4 | The progress bar did not match the answers given; no sign of how many questions remain (T2) | minor | The UAT TA asked for the same (remaining menus) |
-| 5 | In Group Mode, "Go here" was hard to find and agreeing was unclear (T2) | minor | The scenario still named the removed "Popular" tag |
+| 3 | The yellow "+" was not recognized as "Find another" (T2, T3) | minor | The button is an icon with no label. |
+| 4 | The progress bar did not match the answers given; no sign of how many questions remain (T2) | minor | The TA asked for a count of the remaining menus in UAT cycle 2 too. |
+| 5 | In Group Mode, "Go here" was hard to find and agreeing was unclear (T2) | minor | "Go here" sits behind the host's "+". The scenario still named the removed "Popular" tag. |
 | 6 | Near-identical menus count as different dishes: (따로국밥)순대국 vs 순대국 (T1) | minor | Campus menus are not grouped into dish types. Same as UAT cycle 2. |
 | 7 | Setup does not make clear that an account is needed for bookmarks (T1) | cosmetic | |
-| 8 | Bookmarked restaurants are not shown together on a map (T1) | cosmetic | Each opens alone on a map today |
+| 8 | Bookmarked restaurants are not shown together on a map (T1) | cosmetic | Each bookmark opens alone on a map. |
 | 9 | The reason reads the same whatever the answers; wants to know why the dish was chosen (T1, T2) | minor | AI quality; the beta survey rates it ([Beta Testing Plan, 4.1](Beta-Testing-Plan#41-quality-dimensions-and-thresholds)) |
 | 10 | Some questions feel repetitive (T2) | minor | AI quality; the beta reports drop-off per question |
 | 11 | Feature requests: more than one question round in a room (T1); specialty restaurants first, e.g. a 돈까스 restaurant for 돈까스 (T4); "hot now" menus (T4); a mini-game (T3) | – | Not planned for the beta |

@@ -82,7 +82,7 @@ flowchart LR
 - **Optional accounts:** Solo use needs no account. Accounts let a room show members by name.
 - **Offline menu pipeline:** Splitting menu lines and tagging features is slow and costs LLM calls. Doing it once a day means a session makes no LLM call except for the reason.
 - **Always-on mini PC with SQLite:** A fixed HTTPS address, so installed apps reach the server from any network without being rebuilt.
-- **MVVM with Compose:** Screens are functions of the ViewModel's state, so a session survives rotation and the networking code stays out of the UI.
+- **MVVM with Compose:** Screens are functions of the ViewModel's state, so a session survives configuration changes and the networking code stays out of the UI.
 
 #### Data Flow: One Question Turn (solo)
 
@@ -526,7 +526,7 @@ When a result is shown, the server gives the LLM the menu, its strongest feature
 | **Concurrency** | One lock per session or room, and a step index on every answer | A stale or repeated tap gets `409 stale_step` with the current state instead of answering twice. |
 | **Room rounds** | The host's time limit per round (10, 15, 30 or 60 s); a silent or departed member answers "not sure"; deadlines checked on every read | No timer thread: the phones' polling moves the round on. "Not sure" changes neither the member's belief nor how relevant the question's family is. |
 | **Late poll replies** | The app sends no poll while its own request is out and drops a poll reply once a newer request has gone out | A slow poll could otherwise bring back old picks, and "Go here" would decide a place the host was not looking at. |
-| **Catalogue cache and prewarm** | The built restaurant catalogue is cached per (meal, allergies) for 5 min; the start screen calls `prewarm` | Building ~4,400 restaurant candidates took most of the 2–3 s Start. Each session gets its own copy of the offers, because distances are written into them. |
+| **Catalogue cache and prewarm** | The built restaurant catalogue is cached per (meal, allergies) for 5 min; the filter screen calls `prewarm` | Building ~4,400 restaurant candidates took most of the 2–3 s Start. Each session gets its own copy of the offers, because the area and price filters remove offers from it. |
 | **Frozen RL model** | Checked-in weights with SHA-256 checksums, loaded once, CPU-only PyTorch from a locked uv environment | Reproducible serving on the mini PC; a changed file or feature order fails at load instead of giving wrong recommendations. |
 | **Accounts** | Own token table: random tokens, only their SHA-256 stored, one per device; no DRF or JWT | Small, revocable per device and independent of `SECRET_KEY`. The app keeps the token in its own preferences file, excluded from backup, and redacts `Authorization` in logs. |
 | **Host handoff** | When the host leaves, the next member in join order who is still in the room becomes host | The room survives the host's exit (UAT cycle 1), and the order is predictable for everyone. |

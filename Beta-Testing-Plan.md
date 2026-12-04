@@ -307,3 +307,4 @@ Everyone invites out-of-class testers and handles reports from their own invitee
 | Date | Change | Reason |
 |---|---|---|
 | 2026-11-29 | First version | |
+| 2026-12-04 | No change to the objectives, metrics or thresholds after the alpha (2026-11-30). Firebase and the server log both received the alpha's data. | Alpha results: [[Testing Documentation]], Section 6.2 |

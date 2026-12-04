@@ -31,14 +31,14 @@ The key stories and their pass criteria are unchanged since Iteration 3 ([Requir
 
 A = accepted, R = rejected, NT = not tested.
 
-| Requirement | Steps | Tester 1 | Tester 2 | TA | Acceptance criteria met |
-|---|:---:|:---:|:---:|:---:|---|
-| Solo menu decision | 8 | 8 A | 8 A | 8 A | ✅ all three |
-| Find another / undo | 4 | 4 A | 4 A | 3 A · 1 R | ✅ testers 1, 2; ❌ TA (a variant came back) |
-| Nearby restaurants | 3 | 3 A | 3 A | 2 A · 1 NT | ✅ all who ran it |
-| Allergy filter | 6 | 6 A | 5 A · 1 R | 1 A · 5 NT | ✅ tester 1; ❌ tester 2 (all-19 boundary); TA not run |
-| Group Mode | 13 | 9 A · 4 NT | 12 A · 1 R | 3 A · 10 NT | ✅ tester 1 on the core steps; ❌ tester 2 (all-19 boundary); TA partial |
-| **Total** | **34** | **30 A · 4 NT** | **32 A · 2 R** | **17 A · 1 R · 16 NT** | |
+| Requirement | Steps | Acceptance criteria (summary of the script) | Tester 1 | Tester 2 | TA | Met |
+|---|:---:|---|:---:|:---:|:---:|---|
+| Solo menu decision | 8 | First question within about 2 s; one menu with a short reason and places with dish, price, pin and walking time; a menu accepted within 3 proposals and 2 minutes; "Recommend now" proposes at once; airplane mode shows a retry banner, no crash | 8 A | 8 A | 8 A | ✅ all three |
+| Find another / undo | 4 | "Find another" gives a different menu, not a variant; proposed menus do not come back and are listed; tapping an earlier question asks it again; Resume keeps the answers | 4 A | 4 A | 3 A · 1 R | ✅ testers 1, 2; ❌ TA (a variant came back) |
+| Nearby restaurants | 3 | "Nearby" lists places within a 10-minute walk or says none are; "Anywhere" reaches a restaurant near a station; location off shows a note, no crash | 3 A | 3 A | 2 A · 1 NT | ✅ all who ran it |
+| Allergy filter | 6 | Chosen allergens persist; no proposed dish or listed menu contains them; with all 19, no dish carries any of them or the no-dish screen appears | 6 A | 5 A · 1 R | 1 A · 5 NT | ✅ tester 1; ❌ tester 2 (all-19 boundary); TA not run |
+| Group Mode | 13 | Wrong codes rejected; both phones show the same question, then the same 1–2 restaurants within 4 questions, each member's own safe dish first; a silent member times out as "I'm not sure"; only the host recommends, finds other places and decides; agreement shows on both phones within 5 s; nobody rejoins a started room; guests join by name | 9 A · 4 NT | 12 A · 1 R | 3 A · 10 NT | ✅ tester 1 on the steps run; ❌ tester 2 (all-19 boundary); TA partial |
+| **Total** | **34** | | **30 A · 4 NT** | **32 A · 2 R** | **17 A · 1 R · 16 NT** | |
 
 No reason was recorded for the steps not tested.
 
