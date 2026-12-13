@@ -13,11 +13,12 @@
 | 1.6 | 2026-11-04 | Competitive landscape: named the competitors, added Siksha, and stated how Metchu! differs |
 | 1.7 | 2026-11-06 | Replaced the five UAT stories with the six key stories presented at the Iteration 3 TA meeting (final) and linked them to US-1 to US-13 |
 | 1.8 | 2026-11-20 | Iteration 4: Group Mode (US-13 implemented), optional accounts (US-14), price range (US-15); restaurant menus grouped into dish types; bans removed (US-10); UAT story status; new screens, failure cases and non-functional requirements |
+| 1.10 | 2026-12-13 | Final release: Settings → Recommendation style, with the decision tree as Default and RL as Quick picks (PR #89); KakaoTalk room invites (PR #84) and resuming a kept room (PR #83) |
 | 1.9 | 2026-12-04 | Iteration 5: places chosen by area instead of distance, with the location kept on the phone; several price ranges; bookmarks and history (US-16); Group Mode changes (time limit, host handoff, decision confirm); five-step answers; redesigned screens; telemetry and privacy requirements; UAT cycle 2 status; Iteration 5 wireframe from emulator captures |
 
 ## 2. Project Abstract
 
-Metchu! is a mobile app that helps people around SNU decide what to eat. Instead of scrolling through long lists on delivery or map apps, the user answers a few questions such as "Do you feel like something spicy?" on a five-step scale from "Not at all" to "Very much". Each answer narrows down the menus on sale for that meal, in the places the user picked (the SNU cafeterias, restaurants near 서울대입구역 or 낙성대역) and the price ranges they can afford. The app asks another question only while it is likely to change the recommendation. It then proposes one menu, explains why it fits the answers, and shows where it is served and at what price on a map, with walking directions. "Find another" suggests the next-best menu without starting over, and every step can be undone. Menus that may contain one of the user's allergens are never proposed. In Group Mode, friends join one room on their own phones, answer the same questions, vote, and settle on a restaurant where everyone can eat. A reinforcement-learning policy chooses the questions. The app runs in English and Korean. An account is optional and keeps bookmarks and a history of recommendations.
+Metchu! is a mobile app that helps people around SNU decide what to eat. Instead of scrolling through long lists on delivery or map apps, the user answers a few questions such as "Do you feel like something spicy?" on a five-step scale from "Not at all" to "Very much". Each answer narrows down the menus on sale for that meal, in the places the user picked (the SNU cafeterias, restaurants near 서울대입구역 or 낙성대역) and the price ranges they can afford. The app asks another question only while it is likely to change the recommendation. It then proposes one menu, explains why it fits the answers, and shows where it is served and at what price on a map, with walking directions. "Find another" suggests the next-best menu without starting over, and every step can be undone. Menus that may contain one of the user's allergens are never proposed. In Group Mode, friends join one room on their own phones, answer the same questions, vote, and settle on a restaurant where everyone can eat. By default a decision tree chooses the questions; "Quick picks" in Settings uses a reinforcement-learning policy that proposes a dish after fewer questions. The app runs in English and Korean. An account is optional and keeps bookmarks and a history of recommendations.
 
 ### 2.1 Scope
 
@@ -27,7 +28,7 @@ Metchu! is a mobile app that helps people around SNU decide what to eat. Instead
 | "Find another", "Recommend now", Back and Start over | Iteration 1 |
 | Decision-tree engine (MVP 1) and LLM engine (MVP 2), compared on the same menus | Iterations 1–2 |
 | Daily menu update; combo lines split into dishes | Iteration 2 |
-| Reinforcement-learning (RL) engine, used by default | Iteration 3 |
+| Reinforcement-learning (RL) engine | Iteration 3; the default until the final release, now "Quick picks" |
 | Restaurants near 서울대입구역 and 낙성대역, "nearby" or "anywhere" | Iteration 3; areas replace "nearby" in Iteration 5 |
 | Allergy filter, English and Korean, first-launch setup | Iteration 3 |
 | Result with a reason, a map and distances, each cafeteria's full menu | Iteration 3; distances removed in Iteration 5 |
@@ -47,10 +48,12 @@ Metchu! is a mobile app that helps people around SNU decide what to eat. Instead
 | Five-step answers and a new RL policy (`personal.53.3`) | Iteration 5 |
 | Usage, crash and response-time telemetry for the beta | Iteration 5 |
 | Release on ONE Store | Iteration 5 |
+| Settings → Recommendation style: Default (decision tree) or Quick picks (RL) | Final release (PR #89) |
+| Room invites as KakaoTalk messages that open the join screen; a room kept on the phone is resumed | Final release (PRs #84, #83) |
 | Food photos on the result | On hold |
 | Personalization from recent picks (key story 6) | Planned |
 
-The LLM engine works through the API for campus-only sessions. The app shows it as unavailable in the Developer menu.
+The LLM engine works through the API for campus-only sessions. The app no longer offers it.
 
 ## 3. Customer
 
@@ -234,7 +237,7 @@ Numbers match the wireframe.
 | 10 | Result | The dish and where to get it | Tap a pin or a place; per place "All menus", "Directions", "Open in maps", and the star (signed in); "+" → "Find another"; tap the dish name for the dishes found so far; Home | Accepting explicitly: the user simply goes to eat |
 | 11 | All menus | Everything that place serves at that meal, the found dish highlighted | Scroll; tap "All menus" again to close | Picking a dish from the list |
 | 12 | Dishes so far | Switch between the dishes proposed in this session | Pick one | — |
-| 13 | Settings | Account, saved lists, allergies, location, language | Bookmarks; History; Allergies (the same chips as 4); "Location permission" asks again; Language; map legal notice and licences; Developer menu (engine: RL or Decision tree; reset; delete bookmarks or history) | Picking the LLM engine ("Not available now") |
+| 13 | Settings | Account, saved lists, allergies, recommendation style, location, language | Bookmarks; History; Allergies (the same chips as 4); Recommendation style (Default = decision tree, Quick picks = RL; Default when nothing is saved); "Location permission" asks again; Language; map legal notice and licences; Developer menu (reset; delete bookmarks or history) | – |
 | 14 | Log in / Sign up | Sign in to keep bookmarks and history | Switch between log in and sign up; "Continue with Google" | An empty or taken username; a password the server rejects (the error shows under the form) |
 | 15, 17 | Bookmarks, History | Places saved or recommended before | Open one | Opening either while signed out (14 opens instead) |
 | 16 | Saved place | One restaurant on a map | "Directions"; "Open in maps"; remove the bookmark | — |

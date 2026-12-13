@@ -13,6 +13,7 @@
 | 1.6 | 2026-11-20 | Iteration 4: decisions on the UAT feedback (Section 4.3) and the [[UAT Analysis – Iteration 4]] page |
 | 1.7 | 2026-11-20 | Record deployed personal-RL training diagnostics, checkpoint provenance and synthetic dialogue examples |
 | 1.8 | 2026-11-29 | Iteration 5: Section 6 links the [[Beta Testing Plan]] |
+| 1.10 | 2026-12-13 | Beta results and triage (6.4); the final build's default engine (3.4) |
 | 1.9 | 2026-12-04 | Iteration 5: owners of the new components; unit and integration results; the five-answer RL policy (3.4) and the status of each declared AI evaluation (3.5); UAT cycle 2 (4.4, [[UAT Analysis – Iteration 5]]); alpha plan and results, and telemetry (Section 6) |
 
 ## 1. Test Responsibility & Schedule
@@ -451,7 +452,7 @@ The 40,000-profile test partition was reserved and not used in these results. Th
 
 ### 3.4 Iteration 5: five-answer policy `personal.53.3`
 
-Since PR #76 (2026-11-29) the solo default is `personal.53.3`. The tables of 3.3 stay as the record of `personal.53.1`.
+Since PR #76 (2026-11-29) the RL engine runs `personal.53.3`; it was the solo default through the beta. Since PR #89 the final build uses the decision tree by default and offers RL as "Quick picks", after the v3 benchmark (#88). The tables of 3.3 stay as the record of `personal.53.1`.
 
 | | `personal.53.1` (Iteration 4) | `personal.53.3` (Iteration 5) |
 |---|---|---|
@@ -781,6 +782,29 @@ What the app and server record, how each metric is calculated, and the privacy r
 
 ### 6.4 Beta
 
-- **Release:** the ONE Store build, versionCode 2 (version 1.1), with the same APK on Google Drive. It is frozen on 2026-12-06 after the alpha triage, and its commit is recorded here then.
-- **Testing period:** 2026-12-07 – 12-11.
-- **Results:** the beta's results and bugs will be added here after it ends.
+- **Build under test:** the ONE Store build, version 1.1 (versionCode 2), from PR #82 (`c36c72b`), with the same APK on Google Drive.
+- **Testing period:** 2026-12-07 – 12-11, on testers' own phones, without help from the team.
+- **Testers:** four testers reported in the team's testing channel (B1–B4 below).
+- **Telemetry:** the numbers are in the [[Release Readiness Report]], Section 2.
+
+**Feedback and triage**
+
+The final build is `main` at `e1844f1`. Issues 1 and 2 were addressed after the beta (PRs #84 and #83).
+
+| # | Feedback (tester) | Severity | Status in the final build |
+|---|---|---|---|
+| 1 | An invite shared to KakaoTalk should open the app (B1) | minor | **Fixed (#84):** the invite's KakaoTalk button opens the join screen with the code filled in |
+| 2 | A friend who left a started room could not get back in; asks for "resume" (B1) | major | **Partly fixed (#83):** a room kept on the phone is resumed after the app is closed. A member who pressed Leave cannot rejoin a started room, by design (`room_started`) |
+| 3 | The questions feel similar every time (B1) | minor | AI quality; same as alpha issue 10. The v3 benchmark (#88) compared the engines; since #89 the decision tree is the default and RL is "Quick picks" |
+| 4 | Two questions look like duplicates: "국물 있는 음식이 당겨요?" and "국물과 함께 끓인 음식이 당겨요?" (B2) | minor | **By design, but confusing:** two features, the amount of broth and a dish boiled in its broth (`feature_schema.json`). The wording does not show the difference |
+| 5 | With dinner selected, a restaurant showed a lunch-special menu (B2) | minor | Open, not investigated |
+| 6 | For 양념치킨, chicken restaurants should rank above an 오뎅바 (B3) | minor | Open; same as the alpha's request for specialty restaurants first |
+| 7 | A typo in the dish's reason: "한식이고 쫄깃한 식나라서 골랐어요" (B3) | cosmetic | AI quality, open: the reason was written by the LLM (the template reads "… 원하셔서 … 골랐어요"). The reason check covers length, language, dish names and evidence, not spelling |
+| 8 | Recommend only restaurants open at the chosen meal time (B4) | – | Feature request; opening hours are not in the data |
+| 9 | Searching near "me" rather than the whole campus (B1) | – | **By design:** the ONE Store build sends no location. Listing an app that sends location needs a business registration (answered in the channel) |
+| 10 | History shows one restaurant per dish; wants its menu and prices (B2) | – | Feature request |
+| 11 | Pressing Continue after every answer is slow; move on at once (B2) | – | Feature request |
+| 12 | The top bar looked misplaced in a screenshot (B1) | – | **Not a bug:** a Galaxy scrolling capture (S25); confirmed with the tester |
+
+**What testers liked.** The idea and the UI's small details; one tester would use the app once it is released (B2). Another is using it regularly (B3).
+

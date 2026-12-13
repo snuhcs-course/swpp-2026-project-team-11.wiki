@@ -20,6 +20,7 @@ _To be written._
 | Server interaction log (`manage.py interaction_report`) | Solo steps, how sessions ended, room records | **2026-12-07 00:00 – 12-12 00:00 KST**, the official beta |
 
 - The beta ran 2026-12-07 – 12-11 on the ONE Store build, version 1.1 (versionCode 2).
+- **Engine during the beta:** the beta build asked with the RL engine by default. The final build (PR #89) uses the decision tree by default and offers RL as "Quick picks", so the solo figures below describe RL-default behaviour.
 - The server log is cut exactly to the beta. The Firebase console only offers fixed ranges, so its windows run one or two days longer.
 - `interaction_report` filters by UTC date and has no end date. The beta figures were produced by passing only events inside the KST window to the same report functions on the team server. The unfiltered run is kept with the evidence.
 - Only release builds report to Firebase (see the [Beta Testing Plan, 3.1](Beta-Testing-Plan#31-sources)). Team members who use the store build are counted with the testers; neither source can tell them apart.

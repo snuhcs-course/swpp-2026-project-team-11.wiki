@@ -14,6 +14,7 @@
 | 1.7 | 2026-11-04 | Simplified the architecture, ER, class and state diagrams to what each needs to show; removed the duplicate pipeline diagram |
 | 1.8 | 2026-11-20 | Iteration 4 updates: accounts (username and Google), Group Mode (group engine, rooms, voting, "Find another"), the 53-feature v3 schema with restaurant menus mapped to 267 dish types, the neural personal RL policy (detailed), price filter, catalogue cache and prewarm; the app no longer offers bans |
 | 1.9 | 2026-11-20 | Add the personal-RL training/data references and reconcile the deployed checkpoint with the repository-default export |
+| 2.1 | 2026-12-13 | Final release: the decision tree is the default solo engine and RL is "Quick picks" in Settings → Recommendation style (PR #89) |
 | 2.0 | 2026-12-04 | Iteration 5 updates: areas and several price ranges instead of distance, the location kept on the phone, NAVER Maps, bookmarks and history, Group Mode changes (time limit, host handoff, appended picks, test bots), telemetry (Firebase, server interaction log), the five-answer RL policy `personal.53.3`; Design Patterns (Section 3) |
 
 ---
@@ -24,7 +25,7 @@
 
 Metchu follows a **client-server architecture**; the server runs on the team's always-on mini PC.
 - **Android client:** draws the current step of a solo session or a group room and sends the user's taps to the server.
-- **Django server:** builds the candidate menus, keeps session and room state, and runs the selected question engine: RL (default) or the decision tree for solo sessions, the group engine for rooms.
+- **Django server:** builds the candidate menus, keeps session and room state, and runs the selected question engine for solo sessions, the decision tree (Default) or RL (Quick picks) as picked in Settings → Recommendation style, and the group engine for rooms. RL was the default until the final release (PR #89).
 - **Daily job:** fetches, cleans and tags the cafeteria menus in advance, so a live session only reads the database.
 - **Telemetry (Iteration 5):** the release app reports to Firebase, and the server writes a private interaction log.
 
@@ -411,7 +412,7 @@ A candidate is either a **dish type** (restaurants) or a **campus sales menu**. 
 
 A menu with an incomplete or outdated feature set is withheld.
 
-##### 3. RL engine (`question_engines.rl`, default) — rewritten in Iteration 4 (i4-P19)
+##### 3. RL engine (`question_engines.rl`, "Quick picks"; the default until PR #89) — rewritten in Iteration 4 (i4-P19)
 
 **What changed from Iteration 3**
 
@@ -492,7 +493,7 @@ The value is 0.712 × mutual information + 0.288 × concentration. It is a heuri
 
 The acceptance/response predictor is trained with population-conditional supervision, then frozen while PPO trains the dialogue policy and value network. [[Personal RL Training]] explains the data construction, initialization and optimization recipe. [[Personal RL Data and Prompts]] contains the recorded prompts, formulas, schemas and actual examples. Training curves and evaluation boundaries have their main home in Testing Documentation.
 
-##### 4. Decision tree engine (`question_engines.decision_tree`)
+##### 4. Decision tree engine (`question_engines.decision_tree`, the default since PR #89)
 The `preference` policy maps answers to weights (*Very much* +1, *A little* +0.5, *Doesn't matter / I'm not sure* 0, *Not really* −0.5, *Not at all* −1) and scores each menu by the dot product with its features, pulling uncertain features toward neutral: score = mean + (0.5 − mean) · 4 · std². In v3 an unknown feature counts as neutral. It asks the question with the highest expected improvement in the top choice only while that exceeds a fixed question cost, then proposes the top menu.
 
 ##### 5. LLM engine (`question_engines.llm`)
