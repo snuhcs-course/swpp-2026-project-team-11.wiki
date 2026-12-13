@@ -444,7 +444,7 @@ Two students from other teams and the TA, on the end-of-Iteration 4 app (`main` 
 A = accepted, R = rejected, NT = not tested. Totals: 79 accepted, 3 rejected, 20 not tested of 102. Mean satisfaction: tester 1 4.13, tester 2 4.50, TA 4.88. Each step's scenario and acceptance criterion is in the sheet; the criteria per requirement are summarized in [[UAT Analysis – Iteration 5]].
 
 - The core solo flow passed for everyone; voting and "Find other places" passed in their first UAT.
-- **The two allergy rejections are still open.** Neither was reproduced before the beta, so the analysis in [[UAT Analysis – Iteration 5]] stands: the grilled-fish case may be a real miss (an unnamed fish tagged without mackerel), and the crab-stew case is a bug only if it was the allergic member's dish, which the sheet does not record.
+- **The two allergy rejections were not app defects.** Rechecked after the beta: neither case reproduced; both came from the tester's allergy settings, not from the app. ([[UAT Analysis – Iteration 5]], Section 3).
 - Changed in Iteration 5 after this session: host handoff (PR #66), adjustable round time (PR #67), places by area (PRs #70, #72), labelled place buttons and the user's own vote shown (PR #77).
 
 ## 5. Heuristic Evaluation

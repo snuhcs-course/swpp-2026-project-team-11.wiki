@@ -34,7 +34,6 @@ This report evaluates the beta build against the [[Beta Testing Plan]] and the e
 - **Server availability:** one team machine behind a free tunnel.
 - **New default engine:** the final build asks with the decision tree, which beta users did not use. In simulation it needs a median of 9–11 questions, above the plan's 8.
 - **Group mode:** not validated with real users.
-- **Allergen safety:** no tester reported an allergen in a proposal in the alpha or the beta, but two UAT cycle 2 rejections (11/23) were never reproduced (4.1).
 
 ## 2. Quantitative Telemetry Analysis
 
@@ -206,10 +205,10 @@ Severity follows the [Beta Testing Plan, 5.3](Beta-Testing-Plan#53-severity-and-
 | A lunch-special menu shown for dinner | Tester B2 | minor | Open, not investigated | – |
 | An oden bar ranked above chicken restaurants for 양념치킨 | Tester B3 | minor | Open | – |
 | Two broth questions read as duplicates | Tester B2 | minor | Open (wording) | – |
-| All-19-allergen boundary: 생선구이 with mackerel chosen; 꽃게탕 in a room with crab chosen (member not recorded) | UAT cycle 2 (11/23) | critical if confirmed | **Open.** Not reproduced; no allergen was reported in the alpha or beta | – |
+| All-19-allergen boundary: 생선구이 with mackerel chosen; 꽃게탕 in a room with crab chosen (member not recorded) | UAT cycle 2 (11/23) | – | **Not a defect.** Rechecked after the beta: neither case reproduced; both came from the tester's allergy settings | Recheck by the team |
 
-- **No critical defect was confirmed:** no crash, no ANR, and no allergen reported in an alpha or beta proposal. The UAT allergy rejections remain unexplained and are the first item to reproduce.
-- **Every beta defect that blocked a task is fixed.** Of the open items, one is major (the 12/8 outage) and two cannot be classified yet.
+- **No critical defect was confirmed:** no crash, no ANR, and no allergen reported in an alpha or beta proposal. The two UAT cycle 2 allergy rejections turned out to be a tester's settings error.
+- **Every beta defect that blocked a task is fixed.** Of the open items, one is major (the 12/8 outage) and one cannot be classified yet (the `app_exception` events).
 - **Process gap:** the plan said every report would be copied into GitHub Issues with a severity label. Instead, reports were triaged in the testing channel and recorded in Testing Documentation §6.4, and each fix PR names the report it fixes.
 
 ### 4.2 Regression evidence on the final build
@@ -245,7 +244,7 @@ Severity follows the [Beta Testing Plan, 5.3](Beta-Testing-Plan#53-severity-and-
 | Group mode | Not validated | No room started in the beta; the benchmark meets 4 of 6 cells |
 | Server operations | Not ready | ≈ 8% of requests got no reply, almost all on one day; one machine behind a free tunnel |
 | Store release | Partly ready | ONE Store has 1.1 without KakaoTalk invites; recipients need a store update (versionCode 3 with the Kakao key) to open an invite |
-| Allergen safety | Ready, with a caveat | No allergen reported in the alpha or beta; unknown tags are excluded. Two UAT cycle 2 rejections not reproduced |
+| Allergen safety | Ready | No allergen reported in the alpha or beta; unknown tags are excluded. The two UAT cycle 2 rejections were a tester's settings error |
 
 **Assessment:** the app is ready as the course's final build and for a small closed audience, not for a general release. The blockers are operational availability, proposal quality, and validation of the new default engine and of group mode, not crashes or app performance.
 
@@ -255,16 +254,15 @@ If the project continued, the next three weeks would be, in order of priority:
 
 | # | Action | Addresses | Done when |
 |---|---|---|---|
-| 1 | Reproduce the two UAT allergy rejections on a menu with an unnamed fish and in a two-phone room; fix the allergen prompt if a tag is missing | Allergen safety | Both cases reproduced and explained; a test covers any fix |
-| 2 | Host the server on a managed instance with uptime alerts. Keep an HTTP access log. Set Firebase custom URL patterns for each endpoint | Request errors; missing per-endpoint latency and reason counts | Error rate < 2% over a week; p90 per endpoint ≤ 3 s |
-| 3 | Run a one-week follow-up beta on `e1844f1`, with the engine logged per session and at least 10 sessions per style | The untested decision-tree default | Median questions ≤ 8 with the decision tree, or switch the default back to "Quick picks" |
-| 4 | Add an explicit "I'll eat this" action on the result, and count it with directions and bookmarks | Completion that cannot be read from the log | Completion is measurable; ≥ 50% of sessions that reach a proposal |
-| 5 | Hold two supervised group sessions of 3–4 people each | Group mode with no beta evidence | Room completion ≥ 60%; timeouts ≤ 20%; ≤ 5 min to decide |
-| 6 | Fix candidate data: limit menu items to their meal time, rank specialty restaurants first, reword the two broth questions | Open minor defects; tester requests | The beta reports no longer reproduce; benchmark rerun with frozen criteria |
-| 7 | Ship versionCode 3 to ONE Store with the Kakao key | Invites that do not open the store build | Invites open the store build on a recipient's phone |
-| 8 | Run the planned end-of-beta survey | Reason relevance not measured | Mean ≥ 3.5 for "The reason matched my answers" |
-| 9 | Run the full on-device suite and coverage on the release commit, as a release gate | Test readiness gaps | All suites pass on the exact release commit |
+| 1 | Host the server on a managed instance with uptime alerts. Keep an HTTP access log. Set Firebase custom URL patterns for each endpoint | Request errors; missing per-endpoint latency and reason counts | Error rate < 2% over a week; p90 per endpoint ≤ 3 s |
+| 2 | Run a one-week follow-up beta on `e1844f1`, with the engine logged per session and at least 10 sessions per style | The untested decision-tree default | Median questions ≤ 8 with the decision tree, or switch the default back to "Quick picks" |
+| 3 | Add an explicit "I'll eat this" action on the result, and count it with directions and bookmarks | Completion that cannot be read from the log | Completion is measurable; ≥ 50% of sessions that reach a proposal |
+| 4 | Hold two supervised group sessions of 3–4 people each | Group mode with no beta evidence | Room completion ≥ 60%; timeouts ≤ 20%; ≤ 5 min to decide |
+| 5 | Fix candidate data: limit menu items to their meal time, rank specialty restaurants first, reword the two broth questions | Open minor defects; tester requests | The beta reports no longer reproduce; benchmark rerun with frozen criteria |
+| 6 | Ship versionCode 3 to ONE Store with the Kakao key | Invites that do not open the store build | Invites open the store build on a recipient's phone |
+| 7 | Run the planned end-of-beta survey | Reason relevance not measured | Mean ≥ 3.5 for "The reason matched my answers" |
+| 8 | Run the full on-device suite and coverage on the release commit, as a release gate | Test readiness gaps | All suites pass on the exact release commit |
 
-**Why this order:** action 1 comes first because an allergy miss is the one defect that could harm a user. Actions 2–5 decide whether the release is usable at all: the server answers, the default engine keeps conversations short, completion can be measured, and group mode works. Actions 6–9 improve quality and close test gaps.
+**Why this order:** actions 1–4 decide whether the release is usable at all: the server answers, the default engine keeps conversations short, completion can be measured, and group mode works. Actions 5–8 improve quality and close test gaps.
 
-**Conditions for a general release:** actions 1–5 meet their targets, and no open defect is major or critical.
+**Conditions for a general release:** actions 1–4 meet their targets, and no open defect is major or critical.

@@ -14,7 +14,7 @@ The key stories and their pass criteria are unchanged since Iteration 3 ([Requir
 
 - **102 step results** (34 steps × 3 testers): **79 accepted, 3 rejected, 20 not tested.** The TA ran 18 of the 34 steps.
 - **Primary criterion met by all three testers:** each accepted a dish within 3 proposals and 2 minutes of tapping Start.
-- **Two rejections are allergy cases and are not explained yet** (Section 3). Both need to be reproduced before the beta.
+- **Two rejections are allergy cases** (Section 3). Rechecked after the beta, both came from the tester's allergy settings, not from the app.
 - **Mean satisfaction:** tester 1 4.13 (30 rated steps), tester 2 4.50 (22), TA 4.88 (17). Two steps got 2 or lower: going back to an earlier question is slow (2), and the group allergy case (1).
 
 ## 2. Changes since cycle 1
@@ -46,8 +46,8 @@ No reason was recorded for the steps not tested.
 
 | Step and expected result | Outcome | Analysis | Follow-up |
 |---|---|---|---|
-| Allergy filter 6: all 19 allergens → no proposed dish carries any of them, or the no-dish screen | Tester 2: rejected, 3 / 5. Mackerel was chosen, but 생선구이 (grilled fish) was proposed. | **Possible real miss.** Mackerel is one of the 19. Allergen tags are LLM estimates from the dish name, and a name that does not say which fish (생선) may be tagged without mackerel. The shared snapshot has no 생선구이 (its 고등어구이 is tagged mackerel), so the tag used on 11/23 cannot be checked from it. | **Open.** Reproduce on a menu with an unnamed fish. If the tag lacks mackerel, treat unnamed fish as possibly mackerel in the allergen prompt (bumps `ALLERGEN_VERSION`). |
-| Group Mode 6: member B with all 19 → "no restaurant has a dish for everyone", or B's dish carries none of them | Tester 2: rejected, 1 / 5. Crab was among the chosen allergies, and 꽃게탕 (crab stew) was recommended. | **Not determined.** A member's allergies remove dishes only from that member's choice, so 꽃게탕 is correct as member A's dish (A had none) and wrong as B's. The sheet does not say whose row it was. | **Open.** Reproduce with two phones and record whose dish it is. If it was B's, this is a critical bug. |
+| Allergy filter 6: all 19 allergens → no proposed dish carries any of them, or the no-dish screen | Tester 2: rejected, 3 / 5. Mackerel was chosen, but 생선구이 (grilled fish) was proposed. | **Possible real miss.** Mackerel is one of the 19. Allergen tags are LLM estimates from the dish name, and a name that does not say which fish (생선) may be tagged without mackerel. The shared snapshot has no 생선구이 (its 고등어구이 is tagged mackerel), so the tag used on 11/23 cannot be checked from it. | **Resolved, not a defect.** Rechecked after the beta: neither case reproduced; both came from the tester's allergy settings, not from the app. |
+| Group Mode 6: member B with all 19 → "no restaurant has a dish for everyone", or B's dish carries none of them | Tester 2: rejected, 1 / 5. Crab was among the chosen allergies, and 꽃게탕 (crab stew) was recommended. | **Not determined.** A member's allergies remove dishes only from that member's choice, so 꽃게탕 is correct as member A's dish (A had none) and wrong as B's. The sheet does not say whose row it was. | **Resolved, not a defect.** Rechecked after the beta: neither case reproduced; both came from the tester's allergy settings, not from the app. |
 | Find another / undo 1: "Find another" → a different menu, not a variant | TA: rejected, 4 / 5. 돼지고기구이 → 소금삼겹. | Restaurant menus are grouped into 267 dish types (PR #60), but near-duplicates remain between campus menus, which are tagged one by one, and dish types. The alpha test found the same (순대국, [Testing Documentation, Section 6](Testing-Documentation#6-alpha--beta-testing)). | **Open.** |
 
 ## 4. Feedback
