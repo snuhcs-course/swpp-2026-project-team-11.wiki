@@ -1,0 +1,214 @@
+메추 베타테스트 집계  |  2026-12-13 13:45:19 KST 캡처
+
+1. 미니 PC에서 실행한 명령과 전체 출력
+python manage.py interaction_report --since 2026-12-07 --all
+
+--since는 UTC 날짜를 기준으로 하므로 한국 시간 12월 7일 09:00부터 캡처 시점까지 포함한다.
+공식 베타 기간(12월 7~11일, 한국 시간)의 집계는 3번에 있다.
+
+SOLO SESSIONS: 34 ended, 0 still open
+
+1. Where sessions end: question k+1 on screen after k answers
+answered k  saw k+1  ended there  drop  reached k
+----------  -------  -----------  ----  ---------
+         0       34            3    9%       100%
+         1       33            1    3%        97%
+         2       29            0    0%        85%
+         3       28            1    4%        85%
+         4       23            0    0%        82%
+         5       16            1    6%        68%
+         6       13            0    0%        41%
+         7       12            1    8%        38%
+         8        9            1   11%        35%
+         9        8            0    0%        24%
+        10        6            0    0%        24%
+        11        5            0    0%        18%
+        12        5            0    0%        15%
+        13        3            0    0%        15%
+        14        3            0    0%         9%
+        15        3            0    0%         9%
+        16        2            0    0%         6%
+        17        2            0    0%         6%
+        18        1            0    0%         6%
+        19        1            1  100%         3%
+
+2. Questions that most often ended a session (shown in at least 3)
+ question  shown  ended  rate
+---------  -----  -----  ----
+q:grilled      3      1   33%
+   q:rice      5      1   20%
+  q:nutty      6      1   17%
+ q:korean     31      2    6%
+  q:chewy     25      1    4%
+
+3. Reaching a proposal
+   31 of 34 (91%); median 5.0 questions and 20.0 s to the first
+
+4. Completed (directions or a bookmark), sessions started by an app that sends events
+   3 of 34 (9%); 10% of those that reached a proposal
+
+Answer time by question (seconds)
+answered k  answers  median s
+----------  -------  --------
+         0       33       3.7
+         1       29       3.3
+         2       29       3.3
+         3       28       3.3
+         4       23       3.3
+         5       15       3.3
+         6       13       3.3
+         7       12       2.7
+         8        8       2.3
+         9        8       1.9
+        10        6       1.7
+        11        5       1.6
+        12        5       1.7
+        13        3       2.2
+        14        3       1.7
+        15        2      26.2
+        16        2      32.3
+        17        2       1.9
+        18        1       1.0
+        19        1       0.8
+
+Recommend now: 5 sessions; after 5.0 answers (median)
+
+Ended on a proposal without accepting: 22 of 31 (71%), median 0.0 'find another' before
+
+How sessions ended (apps that send events): home 20, background 10, accepted 3, no signal 1
+
+GROUP ROOMS: 7 closed, 0 still open
+
+1. Rooms decided
+   1 of 3 started (33%); 3 of 7 created rooms started
+   undecided rooms ended at: lobby 4, result 2
+
+2. Timed-out answers by round (members who were still there)
+round  rooms  answers  timed out  share
+-----  -----  -------  ---------  -----
+    1      3        6          2    33%
+    2      3        6          2    33%
+    3      3        6          2    33%
+    4      3        6          2    33%
+
+3. Minutes per room (median)
+   start to result 0.7, result to decision 1.4
+
+Lobby wait (create to start): 0.4 min; no restaurant for everyone at start: 0
+
+Leaves by stage: done 2, lobby 6; hosts who left: 4
+
+Host stopped early: 0 of 3 results, after - rounds
+
+Finds before deciding: median 1.0; agreeing members at the decided place: median 50.0%
+
+Timed-out share by round time: 60 s 33%
+
+2. 추천 이유 생성 실패 집계
+
+                                         명령과 같은 기간    공식 베타 기간
+Reason attempt 실패 경고 줄 수               3                  3
+  첫 번째 시도 실패 (1/2)                   2                  2
+  두 번째 시도까지 실패 (2/2)               1                  1
+GET /api/sessions/<id>/reason/ 요청 수      집계 불가          집계 불가
+
+미니 PC의 API 로그에서 경고 3줄은 모두 12월 9일에 발생했다. 두 번째 시도까지
+실패한 건은 1건이다. 앱의 reason 요청을 모두 남기는 HTTP 접근 로그가 없어
+전체 요청 건수와 최종 실패율은 계산할 수 없다. 서버에서 외부 모델로 보낸
+chat/completions POST는 각각 38건과 23건이며, 재시도와 캐시 때문에 앱의 요청 수와 다를 수 있다.
+
+3. 공식 베타 기간만 다시 집계한 결과
+2026-12-07 00:00 이상 ~ 2026-12-12 00:00 미만 (KST)
+같은 서버의 interaction_report 집계 함수에 기간 내 이벤트만 전달했다.
+
+SOLO SESSIONS: 19 ended, 0 still open
+
+1. Where sessions end: question k+1 on screen after k answers
+answered k  saw k+1  ended there  drop  reached k
+----------  -------  -----------  ----  ---------
+         0       19            2   11%       100%
+         1       19            1    5%       100%
+         2       15            0    0%        79%
+         3       14            0    0%        79%
+         4       12            0    0%        74%
+         5        8            0    0%        63%
+         6        7            0    0%        42%
+         7        6            1   17%        37%
+         8        5            1   20%        32%
+         9        4            0    0%        21%
+        10        4            0    0%        21%
+        11        3            0    0%        21%
+        12        3            0    0%        16%
+        13        3            0    0%        16%
+        14        3            0    0%        16%
+        15        3            0    0%        16%
+        16        2            0    0%        11%
+        17        2            0    0%        11%
+        18        1            0    0%        11%
+        19        1            1  100%         5%
+
+2. Questions that most often ended a session (shown in at least 3)
+question  shown  ended  rate
+--------  -----  -----  ----
+ q:nutty      4      1   25%
+  q:rice      4      1   25%
+ q:chewy     14      1    7%
+q:korean     17      1    6%
+
+3. Reaching a proposal
+   17 of 19 (89%); median 5.0 questions and 19.1 s to the first
+
+4. Completed (directions or a bookmark), sessions started by an app that sends events
+   2 of 19 (11%); 12% of those that reached a proposal
+
+Answer time by question (seconds)
+answered k  answers  median s
+----------  -------  --------
+         0       19       4.3
+         1       15       2.8
+         2       15       2.9
+         3       14       3.3
+         4       12       3.2
+         5        9       1.9
+         6        7       2.1
+         7        6       1.5
+         8        4       1.3
+         9        4       1.1
+        10        4       1.5
+        11        3       1.3
+        12        3       1.6
+        13        3       2.2
+        14        3       1.7
+        15        2      26.2
+        16        2      32.3
+        17        2       1.9
+        18        1       1.0
+        19        1       0.8
+
+Recommend now: 4 sessions; after 3.5 answers (median)
+
+Ended on a proposal without accepting: 11 of 17 (65%), median 0.0 'find another' before
+
+How sessions ended (apps that send events): background 10, home 6, accepted 2, no signal 1
+
+GROUP ROOMS: 4 closed, 0 still open
+
+1. Rooms decided
+   0 of 0 started (-); 0 of 4 created rooms started
+   undecided rooms ended at: lobby 4
+
+2. Timed-out answers by round (members who were still there)
+   no round finished yet
+
+3. Minutes per room (median)
+   start to result -, result to decision -
+
+Lobby wait (create to start): - min; no restaurant for everyone at start: 0
+
+Leaves by stage: lobby 6; hosts who left: 2
+
+Host stopped early: 0 of 0 results, after - rounds
+
+Finds before deciding: median -; agreeing members at the decided place: median -%
+
+Timed-out share by round time: -

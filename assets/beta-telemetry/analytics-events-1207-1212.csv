@@ -1,0 +1,36 @@
+# ----------------------------------------
+# 이벤트: 이벤트 이름
+# 계정: Default Account for Firebase
+# 속성: metchu-f1e03
+# ----------------------------------------
+# 
+# 모든 사용자
+# 시작일: 20261207
+# 종료일: 20261212
+이벤트 이름,이벤트 수,총 사용자,활성 사용자당 이벤트 수,총수익
+solo_answer,222,6,37,0
+request_failed,213,4,71,0
+user_engagement,62,7,8.857142857142858,0
+screen_view,39,10,3.9,0
+session_start,36,11,3.6,0
+solo_start,32,6,5.333333333333333,0
+solo_home,24,4,6,0
+solo_undo,15,4,3.75,0
+first_open,9,9,1,0
+app_remove,8,8,8,0
+menu_open,8,3,2.6666666666666665,0
+room_answer,8,1,8,0
+room_join,8,2,4,0
+solo_find_another,6,3,2,0
+app_clear_data,4,4,1,0
+solo_recommend_now,4,2,2,0
+room_create,3,2,1.5,0
+solo_resume,3,1,3,0
+account_google,2,2,1,0
+app_exception,2,1,2,0
+bookmark_add,2,2,1,0
+directions_open,2,2,1,0
+room_leave,2,2,1,0
+account_log_in,1,1,1,0
+account_sign_up,1,1,1,0
+room_vote,1,1,1,0
