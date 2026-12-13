@@ -5,17 +5,18 @@
 | Version | Date | Description |
 |:---:|:---:|---|
 | 1.0 | 2026-09-28 | Initial draft |
-| 1.1 | 2026-10-06 | Updated system architecture and added design details for the Iteration 1 demo |
-| 1.2 | 2026-10-07 | Added the MVP 2 LLM question engine (standalone implementation prior to REST API integration) |
-| 1.3 | 2026-10-07 | Simplified architecture diagrams and condensed design details |
-| 1.4 | 2026-10-17 | Added menu preprocessing, shared Supabase database, and daily pipeline automation |
-| 1.5 | 2026-10-23 | Iteration 2 updates: v2 dish features (mean and std), decision tree preference policy, OpenRouter integration for the LLM engine, and implementation-level decisions |
-| 1.6 | 2026-11-04 | Iteration 3 updates: RL engine (default), sales-menu candidates from cafeterias and nearby restaurants, allergy and distance filtering, recommendation reasons, session bans, Compose client, mini PC deployment; condensed the rest |
-| 1.7 | 2026-11-04 | Simplified the architecture, ER, class and state diagrams to what each needs to show; removed the duplicate pipeline diagram |
-| 1.8 | 2026-11-20 | Iteration 4 updates: accounts (username and Google), Group Mode (group engine, rooms, voting, "Find another"), the 53-feature v3 schema with restaurant menus mapped to 267 dish types, the neural personal RL policy (detailed), price filter, catalogue cache and prewarm; the app no longer offers bans |
-| 1.9 | 2026-11-20 | Add the personal-RL training/data references and reconcile the deployed checkpoint with the repository-default export |
-| 2.1 | 2026-12-13 | Final release: the decision tree is the default solo engine and RL is "Quick picks" in Settings → Recommendation style (PR #89) |
-| 2.0 | 2026-12-04 | Iteration 5 updates: areas and several price ranges instead of distance, the location kept on the phone, NAVER Maps, bookmarks and history, Group Mode changes (time limit, host handoff, appended picks, test bots), telemetry (Firebase, server interaction log), the five-answer RL policy `personal.53.3`; Design Patterns (Section 3) |
+| 1.1 | 2026-10-06 | System architecture and design details for the Iteration 1 demo |
+| 1.2 | 2026-10-07 | MVP 2 LLM question engine (standalone, before REST integration) |
+| 1.3 | 2026-10-07 | Simplified architecture diagrams and design details |
+| 1.4 | 2026-10-17 | Menu preprocessing, shared Supabase database, daily pipeline automation |
+| 1.5 | 2026-10-23 | Iteration 2: v2 dish features (mean and std), decision tree preference policy, OpenRouter for the LLM engine, implementation-level decisions |
+| 1.6 | 2026-11-04 | Iteration 3: RL engine, sales-menu candidates from cafeterias and nearby restaurants, allergy and distance filtering, recommendation reasons, session bans, Compose client, mini PC deployment |
+| 1.7 | 2026-11-04 | Simplified the architecture, ER, class and state diagrams |
+| 1.8 | 2026-11-20 | Iteration 4: accounts, Group Mode (group engine, rooms, voting), the 53-feature v3 schema with 267 dish types, the neural personal RL policy, price filter, catalogue cache and prewarm; bans removed from the app |
+| 1.9 | 2026-11-20 | Personal-RL training and data references; deployed checkpoint reconciled with the repository export |
+| 2.0 | 2026-12-04 | Iteration 5: areas and several price ranges instead of distance, location kept on the phone, NAVER Maps, bookmarks and history, Group Mode changes, telemetry, the five-answer RL policy `personal.53.3`; Design Patterns (Section 3) |
+| 2.1 | 2026-12-13 | Final release: the decision tree is the default solo engine and RL is "Quick picks" (PR #89) |
+| 2.2 | 2026-12-13 | Final edit: the RL section describes the shipped `personal.53.3` directly; KakaoTalk invites and room resume (PRs #84, #83); condensed tables |
 
 ---
 
@@ -24,10 +25,10 @@
 ### 2.1 System Architecture
 
 Metchu follows a **client-server architecture**; the server runs on the team's always-on mini PC.
-- **Android client:** draws the current step of a solo session or a group room and sends the user's taps to the server.
-- **Django server:** builds the candidate menus, keeps session and room state, and runs the selected question engine for solo sessions, the decision tree (Default) or RL (Quick picks) as picked in Settings → Recommendation style, and the group engine for rooms. RL was the default until the final release (PR #89).
+- **Android client** (Kotlin, Compose, MVVM): draws the current step of a solo session or a group room and sends the user's taps to the server.
+- **Django server:** builds the candidate menus, keeps session and room state, and runs a question engine: the decision tree (Default) or the RL policy (Quick picks) for solo sessions, the group engine for rooms.
 - **Daily job:** fetches, cleans and tags the cafeteria menus in advance, so a live session only reads the database.
-- **Telemetry (Iteration 5):** the release app reports to Firebase, and the server writes a private interaction log.
+- **Telemetry:** the release app reports to Firebase; the server writes a private interaction log.
 
 ```mermaid
 flowchart LR
@@ -47,43 +48,44 @@ flowchart LR
 
 | Component | Responsibility |
 |---|---|
-| Android `ui/*` screens (Compose) | Intro, Home, Filter, Settings, Account, Bookmarks/History, Question and Result screens; the group Join, Lobby, Question, Result and Decide screens. One animated mascot (`ui/common/Churi*.kt`) moves between them. |
-| `RecommendViewModel` (Android) | Holds the solo session, the question history, loading and error state, and sends one request at a time; sends the app events (home, resume, directions, bookmark, background). |
-| `GroupViewModel` (Android) | Polls the room once a second, sends answers, votes and the host's actions, and drops stale poll replies. |
-| `AccountViewModel`, `AuthRepository` (Android) | Sign up, log in, Google sign-in and linking; check the saved account at launch; load, add and clear bookmarks and history. |
-| `RecommendRepository`, `RoomRepository`, `ApiService`, `RoomApi`, `AuthApi` (Android) | The only classes that call the server (Retrofit); validate replies before they reach a ViewModel. |
-| `SettingsStore`, `AllergyStore`, `DeviceAccountStore` (Android) | Keep the engine, areas, price ranges, round time, allergies and account token on the phone. |
-| `PhoneLocation`, `LocationPermission`, `NaverMapView` (Android) | Read the location from Android's `LocationManager` only to draw the user's position on a NAVER map; never sent. |
-| `Telemetry`, `FirebaseTelemetry`, `TimingInterceptor` (Android) | Report feature use, crashes, ANRs and response times in release builds; nothing otherwise (Section 3.3). |
-| `recommend` (Django app) | REST endpoints; in-memory sessions and rooms; area and price filters; reasons; the per-restaurant menu list; the interaction log and `interaction_report`; test bots for rooms. |
+| Android `ui/*` screens (Compose) | Intro, Home, Filter, Settings, Account, Bookmarks/History, Question and Result; the group Join, Lobby, Question, Result and Decide screens. One animated mascot (`ui/common/Churi*.kt`) moves between them. |
+| `RecommendViewModel` | Holds the solo session, question history, loading and error state; sends one request at a time and the app events (home, resume, directions, bookmark, background). |
+| `GroupViewModel` | Polls the room once a second, sends answers, votes and the host's actions, drops stale poll replies, and re-enters a kept room after the app restarts (`RoomStore`). |
+| `AccountViewModel`, `AuthRepository` | Sign up, log in, Google sign-in; bookmarks and history. |
+| `RecommendRepository`, `RoomRepository`, `ApiService`, `RoomApi`, `AuthApi` | The only classes that call the server (Retrofit); validate replies before they reach a ViewModel. |
+| `SettingsStore`, `AllergyStore`, `DeviceAccountStore`, `DeviceRoomStore` | Keep the recommendation style, areas, price ranges, round time, allergies, account token and current room on the phone. |
+| `PhoneLocation`, `NaverMapView` | Read the location only to draw the user's position on a NAVER map; never sent. |
+| `Telemetry`, `FirebaseTelemetry`, `TimingInterceptor` | Report feature use, crashes, ANRs and response times in release builds only (Section 3.3). |
+| `ui/group/Invite.kt` | Sends a room invite as a KakaoTalk message whose button opens the join screen; falls back to Android's share sheet. |
+| `recommend` (Django app) | REST endpoints; in-memory sessions and rooms; area and price filters; reasons; the interaction log and `interaction_report`; test bots for rooms. |
 | `accounts` (Django app) | Users, per-device tokens, linked Google accounts, bookmarks and history. |
-| `menus` (Django app) | Database models, the daily menu pipeline, the restaurant import, `menus.personal` (dish-type mapping) and `menus.services`, which builds candidates. |
-| `question_engines.rl` | **Default solo engine.** A frozen neural policy (PyTorch, CPU) that predicts which menu the user will accept and decides what to ask and when to propose. |
-| `question_engines.decision_tree` | **MVP 1 engine.** Chooses questions by expected decision value over feature scores. Pure Python + NumPy. |
-| `question_engines.group` | **Group engine.** Asks one shared question per round and picks restaurants where every member can eat. Pure Python + NumPy. |
-| `question_engines.llm` | **MVP 2 engine.** An LLM writes questions and proposes from the menu names (cafeteria only; disabled in the app). |
+| `menus` (Django app) | Database models, the daily menu pipeline, the restaurant import, the dish-type mapping (`menus.personal`) and candidate building (`menus.services`). |
+| `question_engines.decision_tree` | **Default solo engine** (since PR #89). Chooses questions by expected decision value over feature scores. Pure Python + NumPy. |
+| `question_engines.rl` | **"Quick picks".** A frozen neural policy (PyTorch, CPU) that predicts which menu the user will accept and decides what to ask and when to propose. The default until PR #89. |
+| `question_engines.group` | **Group engine.** One shared question per round; picks restaurants where every member can eat. Pure Python + NumPy. |
+| `question_engines.llm` | **MVP 2 engine.** An LLM writes questions and proposes from the menu names (campus only; not offered in the app). |
 
 #### External Libraries
 
 | Area | Libraries Used |
 |---|---|
-| **Backend** | Django 5.2, NumPy 2, **PyTorch 2.14 (CPU only)**, Pydantic 2, `google-auth` (Google ID tokens), `langchain-google-genai` (Gemini), `langchain-openai` (OpenAI and OpenRouter), Requests, `python-dotenv`, `dj-database-url`, `psycopg` 3; **uv** with a lock file (`uv.lock`) |
-| **Android** | Kotlin 2.0.21, Jetpack Compose (BOM 2024.12) with Material 3, AndroidX Lifecycle 2.8 (`ViewModel`, `LiveData`), Kotlin Coroutines, Retrofit 2.9 + Gson + OkHttp, **NAVER Maps SDK 3.24** (replaced Google Maps Compose and Play Services Location in Iteration 5), **Firebase BoM 34.10** (Analytics, Crashlytics, Performance), AndroidX Lifecycle Process, **AndroidX Credential Manager 1.5 + Google ID 1.1** (Google sign-in), Pretendard font (OFL) |
+| **Backend** | Django 5.2, NumPy 2, **PyTorch 2.14 (CPU only)**, Pydantic 2, `google-auth`, `langchain-google-genai` (Gemini), `langchain-openai` (OpenAI and OpenRouter), Requests, `python-dotenv`, `dj-database-url`, `psycopg` 3; **uv** with a lock file |
+| **Android** | Kotlin 2.0.21, Jetpack Compose (BOM 2024.12) with Material 3, AndroidX Lifecycle 2.8, Kotlin Coroutines, Retrofit 2.9 + Gson + OkHttp, **NAVER Maps SDK 3.24**, **Firebase BoM 34.10** (Analytics, Crashlytics, Performance), **AndroidX Credential Manager 1.5 + Google ID 1.1**, **Kakao SDK 2.26 (share)**, Pretendard font (OFL) |
 
 #### Architectural Decisions & Rationale
 
-- **Client-server over on-device:** Menus change daily and need LLM preprocessing, and a group needs one shared state. One server gives every user the same tagged menus and keeps API keys off phones.
-- **REST over WebSocket, polling for rooms:** A session is turn-based: one tap, one state change, and every reply carries the whole state. Rooms reuse this: each phone polls the room once a second, and the server moves the round on when it reads a passed deadline. No push channel or background worker is needed.
-- **One engine interface:** The solo engines expose the same methods and step types, so the API and the client do not change when an engine is swapped. The group engine reuses the same question step format.
-- **Areas instead of the phone's location (Iteration 5):** The user picks campus, 서울대입구역 and/or 낙성대역, so the server never needs the location (PR #70; the store listing called for an app that collects no location). The station areas are the circles the restaurant crawl used. PR #78 brought the location back on the phone only, to draw the user's position on the map.
-- **Telemetry that cannot break a request:** Firebase reports from the release app; the server appends one JSON line per event to a daily file and swallows its own errors. Developer builds and tests report nothing.
-- **Filter before the engine:** Meal, allergies, areas and price ranges are applied when candidates are built, so no engine can propose a menu the user must not get, and the engines stay free of database and HTTP code. In a room each member's allergies remove offers only from that member's choice.
-- **One 53-feature schema for every engine (v3):** The RL policy, the decision tree and the group engine read the same features and the same English/Korean questions.
-- **Restaurant menus as reviewed dish types:** About 7,500 restaurant menu lines map to 267 reviewed dish types instead of being tagged one by one. Variants of one dish become one candidate, and each keeps its real name and price as an offer.
-- **Optional accounts:** Solo use needs no account. Accounts let a room show members by name.
-- **Offline menu pipeline:** Splitting menu lines and tagging features is slow and costs LLM calls. Doing it once a day means a session makes no LLM call except for the reason.
-- **Always-on mini PC with SQLite:** A fixed HTTPS address, so installed apps reach the server from any network without being rebuilt.
-- **MVVM with Compose:** Screens are functions of the ViewModel's state, so a session survives configuration changes and the networking code stays out of the UI.
+- **Client-server over on-device:** menus change daily and need LLM preprocessing, and a group needs one shared state. One server gives every user the same tagged menus and keeps API keys off phones.
+- **REST over WebSocket, polling for rooms:** a session is turn-based, and every reply carries the whole state. Each phone in a room polls once a second, and the server moves a round on when it reads a passed deadline. No push channel or background worker is needed.
+- **One engine interface:** the solo engines expose the same methods and step types, so the API and the client do not change when an engine is swapped (Section 3.1).
+- **Decision tree as the default (PR #89):** a rule fixed before the v3 benchmark said to switch if RL's first pick was significantly worse in 2 of 3 situations; it was. RL stays available as "Quick picks" because it asks fewer questions.
+- **Filter before the engine:** meal, allergies, areas and price ranges are applied when candidates are built, so no engine can propose a menu the user must not get, and the engines stay free of database and HTTP code.
+- **One 53-feature schema for every engine (v3):** the RL policy, the decision tree and the group engine read the same features and the same English/Korean questions.
+- **Restaurant menus as reviewed dish types:** about 7,500 restaurant menu lines map to 267 reviewed dish types instead of being tagged one by one; each variant keeps its real name and price as an offer.
+- **Areas instead of the phone's location (Iteration 5):** the server never needs the location, as the store listing required (PR #70). The location is used on the phone only, to draw the user's position (PR #78).
+- **Offline menu pipeline:** splitting and tagging menus is slow and costs LLM calls; doing it once a day means a session calls an LLM only for the reason.
+- **Telemetry that cannot break a request:** Firebase reports from release builds only; the server appends one JSON line per event and swallows its own errors.
+- **Always-on mini PC with SQLite:** a fixed HTTPS address, so installed apps reach the server from any network without being rebuilt.
+- **MVVM with Compose:** screens are functions of the ViewModel's state, so a session survives configuration changes and networking stays out of the UI.
 
 #### Data Flow: One Question Turn (solo)
 
@@ -381,11 +383,11 @@ stateDiagram-v2
 
 #### 2.2.4 Algorithms & AI Models
 
-Metchu is inspired by adaptive guessing games like [Akinator](https://kr.akinator.com/). Menus are tagged offline (1), filtered into candidates per session (2), and then one engine (3–5) chooses questions over the same candidates; the group engine (6) does the same for several people at once.
+Menus are tagged offline (1) and filtered into candidates per session (2). One solo engine (3–4) then chooses questions over the candidates; the group engine (5) does the same for several people at once.
 
 ##### 1. Menu pipeline and features (`menus`)
-- **Preprocessing.** Each raw cafeteria line is resolved into dishes: combos are split (*"돈가스 카레우동"* → 돈까스, 카레우동), prefixes like *"즉석"* are dropped, and non-meal notes are removed. Human overrides and a reviewed catalog come first, then the `MenuLine` cache, and only unseen lines go to the LLM.
-- **Features (v3, Iteration 4).** 53 features in 8 families. Each has a `mean` in [0, 1] (intensity in a typical recipe, not preference), a `std` (variation between common recipes) and a `mask` (whether it is known). Unknown values are stored as null, never as 0.
+- **Preprocessing:** each raw cafeteria line is resolved into dishes: combos are split (*"돈가스 카레우동"* → 돈까스, 카레우동), prefixes like *"즉석"* dropped, non-meal notes removed. Human overrides and a reviewed catalogue come first, then the `MenuLine` cache; only unseen lines go to the LLM.
+- **Features (v3):** 53 features in 8 families. Each has a `mean` in [0, 1] (intensity in a typical recipe, not preference), a `std` (variation between common recipes) and a `mask` (whether it is known). Unknown values are null, never 0.
 
   | Family | Features |
   |---|---|
@@ -398,39 +400,25 @@ Metchu is inspired by adaptive guessing games like [Akinator](https://kr.akinato
   | Main ingredient (16) | beef, pork, chicken, fish, shrimp, crab, clam, squid, octopus, vegetable, duck, lamb, offal, egg, tofu, cheese |
   | Cuisine (6) | korean, chinese, japanese, western, southeast_asian, indian |
 
-  The definitions and the English/Korean questions are in `question_engines/feature_schema.json`, shared by every engine.
-- **Restaurant menus → dish types.** Restaurant menu lines are not tagged one by one. An imported mapping sends each to one of **267 reviewed dish types** with fixed profiles. Of 7,698 mapped lines, 7,475 map to a type; 223 are excluded (no type, or a dropped type). Matching is exact on restaurant and menu name first, then a formatting-only fallback (brackets, spaces, underscores) that resolves 37 spelling differences. An unknown name is excluded until the mapping is reviewed; the model never guesses a type.
-- **Campus menus** are tagged as a whole purchasable menu, with its component dishes as context (`extract_menu_features`). Profiles are cached by counter, title, meal, composition and prompt hash, so a price or date change reuses them.
-- **Allergens.** An LLM lists which of the 19 allergens Korean labels must declare each dish may contain. Tags belong to each sales offer, independent of the features.
+  Definitions and the English/Korean questions are in `question_engines/feature_schema.json`.
+- **Restaurant menus → dish types:** an imported mapping sends each restaurant menu line to one of **267 reviewed dish types** with fixed profiles (7,475 of 7,698 lines; the rest are excluded). Matching is exact on restaurant and menu name, then a formatting-only fallback. An unknown name is excluded until reviewed; the model never guesses a type.
+- **Campus menus** are tagged as a whole purchasable menu, with its dishes as context. Profiles are cached by counter, title, meal, composition and prompt hash.
+- **Allergens:** an LLM lists which of the 19 labelled allergens each dish may contain. Tags belong to each sales offer.
 
 ##### 2. Candidates (`menus.services`, `recommend.sessions`)
-A candidate is either a **dish type** (restaurants) or a **campus sales menu**. A dish type enters once if at least one of its offers survives the filters, however many restaurants sell it; each offer keeps its real menu name, restaurant, price and coordinates for the result screen. Before any engine sees them, offers are filtered by:
+A candidate is a **dish type** (restaurants) or a **campus sales menu**. A dish type enters once if at least one of its offers survives the filters; each offer keeps its real name, restaurant, price and coordinates for the result screen. Offers are filtered by:
 1. meal;
-2. allergies (an offer with a matching or **unknown** allergen tag is left out);
-3. areas: campus keeps the cafeteria menus; 서울대입구역 and 낙성대역 keep restaurant offers within 600 m and 500 m (straight line) of the station;
-4. price ranges: ₩ under 8,000원, ₩₩ 8,000–14,999원, ₩₩₩ 15,000원 and up, any combination. Unless all three are picked, offers without a price are dropped.
+2. allergies (a matching or **unknown** allergen tag excludes the offer);
+3. areas: campus keeps the cafeteria menus; 서울대입구역 and 낙성대역 keep restaurant offers within 600 m and 500 m of the station;
+4. price ranges: ₩ under 8,000원, ₩₩ 8,000–14,999원, ₩₩₩ 15,000원 and up. Unless all three are picked, offers without a price are dropped.
 
 A menu with an incomplete or outdated feature set is withheld.
 
-##### 3. RL engine (`question_engines.rl`, "Quick picks"; the default until PR #89) — rewritten in Iteration 4 (i4-P19)
+##### 3. Decision tree engine (`question_engines.decision_tree`, Default)
+The `preference` policy maps answers to weights (*Very much* +1, *A little* +0.5, *Doesn't matter* 0, *Not really* −0.5, *Not at all* −1) and scores each menu by the dot product with its features, pulling uncertain features toward neutral: score = mean + (0.5 − mean) · 4 · std². An unknown feature counts as neutral. It asks the question with the highest expected improvement in the top choice only while that exceeds a fixed question cost, then proposes the top menu.
 
-**What changed from Iteration 3**
-
-| | Iteration 3 (`feature-set.20.0`) | Iteration 4 (`personal.53.1`) |
-|---|---|---|
-| Features | 33 (v2) | 53 (v3), with a known/unknown mask |
-| Candidates | Every restaurant menu line | 267 dish types + campus menus, in one pool |
-| Model | A few hundred parameters, NumPy | 562,123 parameters, PyTorch on CPU |
-| Food scoring | Hand-shaped likelihood of each answer | Learned acceptance probability per menu |
-| Question / stop | Information-gain rule with a threshold | Same value as input, plus a learned policy (PPO) |
-
-**Iteration 5: `personal.53.3`** (PR #76, deployed 2026-11-29). The description below is of `personal.53.1`; the new policy changes it as follows:
-- **Five answers** (Very much, A little, Doesn't matter, Not really, Not at all). An "I'm not sure" from an older app is read as "Doesn't matter", in the RL engine only; the decision tree, LLM and group engines keep their meanings.
-- **Joint training:** the predictor and the PPO policy are trained together (`posterior-v13-joint`) on the five-answer population `coherent-400k-v6-five`.
-- **Faster planning:** the engine scores the expected acceptance gain of all five answers on CPU, and skips question look-ahead once the question limit forces a proposal.
-- The [[Personal RL Training]] page still describes `personal.53.1`. Its update is owned by Mingyu Lee (PR #76).
-
-**Pipeline per step.** The model is *inductive*: it has no per-menu ID embedding, so it runs on any candidate set, including campus menus it never saw in training.
+##### 4. RL policy (`question_engines.rl`, Quick picks)
+The shipped policy is `personal.53.3` (PR #76, Iteration 5), a retrained version of the Iteration 4 `personal.53.1` (i4-P19) that reads the app's five answers. The model is *inductive*: it has no per-menu ID embedding, so it runs on any candidate set, including campus menus it never saw in training.
 
 ```mermaid
 flowchart LR
@@ -447,75 +435,36 @@ flowchart LR
     D -->|propose| Prop["argmax P(accept)"]
 ```
 
-**PreferencePredictor** (predicts what the user will accept)
-- **Menu encoder:** an MLP over each menu's [mean, std, mask] (159 → 128 → 128, with LayerNorm/GELU). Unknown values enter as 0 with mask 0.
-- **Dialogue encoder:** for each of the 53 questions, a feature embedding plus an answer embedding (unasked, or one of the six answers), through a 2-layer Transformer encoder (128 hidden, 4 heads, feed-forward width 256).
-- **User summary:** fuses the dialogue, the pooled encodings of turned-down menus, and the counts of answers and refusals.
-- **Acceptance:** each menu attends to the answered questions (cross-attention). An MLP head gives a logit, to which two fixed terms are added:
-  - the menu's prior acceptance, `logit(prior)`;
-  - a learned weight × the *directional evidence*: Σ answer strength × (2·mean − 1) × (1 − 4·std²) over the answered questions. Strengths: Very much +1, A little +0.5, Not really −0.5, Not at all −1, and 0 for "Doesn't matter" and "I'm not sure".
+- **PreferencePredictor** estimates what the user will accept.
+  - Menu encoder: an MLP over each menu's [mean, std, mask] (159 → 128 → 128). Dialogue encoder: per question, a feature embedding plus an answer embedding, through a 2-layer Transformer encoder (128 hidden, 4 heads).
+  - Acceptance: each menu attends to the answered questions; an MLP head gives a logit, to which two fixed terms are added: the menu's prior `logit(prior)`, and a learned weight × the directional evidence Σ strength × (2·mean − 1) × (1 − 4·std²), with the strengths of Section 3. Turned-down menus get 0.
+  - Answer model: a distribution over the answers to each question, used to value the question.
+- **Question value:** with each menu's value on a feature `v = 0.5 + (mean − 0.5)·(1 − 4·std²)`, the value of an unasked question is 0.712 × the mutual information between answer and menu + 0.288 × how much the answer is expected to sharpen the belief. It is a heuristic for narrowing the distribution, not a reward estimate.
+- **DialoguePolicy (PPO):** an ask-or-propose head reads the user summary and 8 statistics (best probability and its gap to the second, best question value, questions left, …). The question is sampled from a softmax of `log(value)` plus a learned correction. The proposal is always the menu with the highest acceptance probability. After 20 interactions it stops asking and proposes the next-best menu until one is accepted or all are turned down.
+- **Training:** the predictor and policy were trained jointly (`posterior-v13-joint`) on the synthetic five-answer population `coherent-400k-v6-five`. An "I'm not sure" from older apps is read as "Doesn't matter" (RL only). [[Personal RL Training]] and [[Personal RL Data and Prompts]] give the recipe, prompts and examples (written for `personal.53.1`).
+- **Prior for campus menus:** a weighted mean of the priors of the 8 nearest dish types, weights `exp(−8 · mean absolute difference)`. A serving assumption, not calibrated on real campus choices.
+- **Serving:** `weights.npz` and `manifest.json`; the weights' SHA-256 and the feature order are checked at load. The network loads once per process, runs on one CPU thread and is shared by every session. Each session keeps a `PreparedCatalog` (its candidates as tensors), its answers, the turned-down mask and an RNG, which undo restores so a re-asked step is the same.
 
-  The result is a sigmoid, and turned-down menus are set to 0.
-- **Answer model:** for each question, a distribution over the six answers the user would give, used to value the question.
-
-**Question value** (a computed heuristic). Each menu's value on a feature, `v = 0.5 + (mean − 0.5)·(1 − 4·std²)` (0.5 when unknown), defines how likely each answer is for that menu. Over the normalized acceptance probabilities, the engine computes for every unasked question:
-- the mutual information between the answer and the menu, and
-- a concentration term: how much the answer is expected to sharpen the belief.
-
-The value is 0.712 × mutual information + 0.288 × concentration. It is a heuristic for narrowing the food distribution, not a direct estimate of reward improvement. A rule carried over from Iteration 3 would stop when the best value is at most 0.266·(p/(1−p))^0.716, with p the top menu's share.
-
-**DialoguePolicy** (trained with PPO)
-- **Ask or propose:** a head reads the user summary and 8 statistics: best probability, its gap to the second, mean probability, best question value, share of questions left, questions and proposals so far (/20), and entropy. The stop rule above enters as a learned bias. The action is sampled.
-- **Which question:** softmax over unasked questions of `log(max(value, 1e-8))` + a learned correction, sampled.
-- **Which menu:** always the menu with the highest acceptance probability. There is no learned food head.
-- **Cap:** after 20 interactions (answers and proposal decisions in total), the engine stops asking. It keeps proposing the next-best menu until one is accepted or all are turned down.
-
-**Prior for new menus.** Dish types carry acceptance priors from training. A campus menu keeps its own features and identity. Its prior is a weighted mean of the priors of the 8 nearest dish-type profiles, with weights `exp(−8 · mean absolute difference)` over the features both know. This is a serving assumption; it is not calibrated on real campus choices.
-
-**Serving**
-- **Assets:** `weights.npz` (weights and dish-type priors) and `manifest.json`. At load, the server checks the weights' SHA-256 and that the feature order matches the frozen model.
-- **Loading:** the network loads once per process under a lock, runs on one CPU thread and is shared by every session. There is no training code, simulator or CUDA in the server.
-- **Per session:** a `PreparedCatalog` turns the session's candidates into tensors. The session keeps only its 53 answers, the turned-down mask and an RNG.
-- **Undo and snapshots:** undo restores the RNG state, so a re-asked step is the same. Snapshots (version 2) replay the events against a fingerprint of the checkpoint and the catalogue.
-
-**Model card** (from `rl/assets/manifest.json` on `main` `c36c72b`; the Iteration 4 values in brackets)
-
-| Field | Value |
+| Model card | Value |
 |---|---|
-| Version | `personal.53.3`, feature version v3 [`personal.53.1`] |
-| Parameters | 561,813 [562,123] |
-| Checkpoint | PPO 37,733, the committed assets [deployed: PPO 64,643; committed: 42,759] |
-| Population | `coherent-400k-v6-five`, `posterior-v13-joint` [`coherent-400k-v5`, `posterior-v10`] |
+| Version | `personal.53.3`, feature version v3 |
+| Parameters | 561,813 |
+| Checkpoint | PPO 37,733 (the committed assets) |
+| Population | `coherent-400k-v6-five`, `posterior-v13-joint` |
 | Selection score | 30.91 on the fixed 1,024-profile synthetic validation panel ([[Testing Documentation]] Section 3.4) |
-| `personal.53.1` record (Iteration 4) | [Recorded configuration and hashes](https://raw.githubusercontent.com/wiki/snuhcs-course/swpp-2026-project-team-11/assets/personal-rl/training-config.json); [[Testing Documentation]] Section 3.3 |
 
-**Training**
-
-The acceptance/response predictor is trained with population-conditional supervision, then frozen while PPO trains the dialogue policy and value network. [[Personal RL Training]] explains the data construction, initialization and optimization recipe. [[Personal RL Data and Prompts]] contains the recorded prompts, formulas, schemas and actual examples. Training curves and evaluation boundaries have their main home in Testing Documentation.
-
-##### 4. Decision tree engine (`question_engines.decision_tree`, the default since PR #89)
-The `preference` policy maps answers to weights (*Very much* +1, *A little* +0.5, *Doesn't matter / I'm not sure* 0, *Not really* −0.5, *Not at all* −1) and scores each menu by the dot product with its features, pulling uncertain features toward neutral: score = mean + (0.5 − mean) · 4 · std². In v3 an unknown feature counts as neutral. It asks the question with the highest expected improvement in the top choice only while that exceeds a fixed question cost, then proposes the top menu.
-
-##### 5. LLM engine (`question_engines.llm`)
-Each turn sends the remaining menu names, the conversation and the rejected menus to `gemini-3.5-flash-lite` via OpenRouter, with structured output and a fallback after a 10 s timeout. It works on cafeteria sessions only, so the app disables it.
-
-##### 6. Group engine (`question_engines.group`, i4-P3)
+##### 5. Group engine (`question_engines.group`)
 Recommends a **restaurant** for 2–8 people, plus each member's own dish there.
-- **Beliefs:** each member *i* keeps a belief `b_i(f)` over menus, with the decision tree's answer model. Menus *i* cannot eat have belief 0.
-- **Satisfaction:**
-  - `fit_i(r, f)` is the similarity (1 − mean absolute feature difference) of *f* to the closest menu at restaurant *r* that *i* can eat.
-  - `S_i(r) = Σ_f b_i(f) · fit_i(r, f)` is *i*'s expected satisfaction at *r*.
-  - The group score is the Nash welfare `G(r) = Σ_i log S_i(r)`, so no member can be ignored.
-- **One shared question per round:** the engine asks the question with the largest Σ_i gain(i, q), where gain(i, q) = E_a[max_r G_a] − max_r E_a[G_a]. When no single answer can change the leading restaurant, it asks what tells the members most about their own tastes (summed mutual information). Questions never repeat. It stops after 4 rounds, or earlier when no answer can change the leading restaurant and no member's own planner would ask again.
-- **Picks:** only restaurants with a menu for every member qualify.
-  - *balanced* = argmax G.
-  - *no one unhappy* = argmax min_i S_i among the rest.
-  - Each member is told their closest menu in expectation over `b_i`.
-  - "Find another" repeats this among restaurants not shown yet.
-- The group engine uses the decision tree's model; there is no group RL.
+- **Beliefs:** each member *i* keeps a belief `b_i(f)` over menus, with the decision tree's answer model; menus *i* cannot eat have belief 0.
+- **Satisfaction:** `fit_i(r, f)` is the similarity (1 − mean absolute feature difference) of *f* to the closest menu at restaurant *r* that *i* can eat; `S_i(r) = Σ_f b_i(f) · fit_i(r, f)`. The group score is the Nash welfare `G(r) = Σ_i log S_i(r)`, so no member can be ignored.
+- **One shared question per round:** the question with the largest Σ_i gain(i, q), where gain(i, q) = E_a[max_r G_a] − max_r E_a[G_a]. When no answer can change the leading restaurant, it asks what tells the members most about their own tastes. It stops after 4 rounds, or earlier when no answer can change the leading restaurant and no member's own planner would ask again.
+- **Picks:** only restaurants with a menu for every member qualify: *balanced* = argmax G, then *no one unhappy* = argmax min_i S_i among the rest. Each member is told their closest menu. "Find other places" repeats this among restaurants not shown yet.
 
-##### 7. Recommendation reason (`recommend/reasons.py`)
-When a result is shown, the server gives the LLM the menu, its strongest features and the user's numbered answers. A draft is retried if it is longer than two sentences, names another menu, is in the wrong language, or cites an answer that does not point to this menu. With no key or after failures, a template sentence is used. Reasons are cached per menu and answer history and never block the user.
+##### 6. Recommendation reason (`recommend/reasons.py`)
+When a result is shown, the server gives the LLM the menu, its strongest features (as Korean trait words in Korean, PR #85) and the user's numbered answers. A draft is retried if it is longer than two sentences, names another menu, is in the wrong language, or cites an answer that does not point to this menu. With no key or after failures, a template sentence is used. Reasons are cached per menu and answer history and never block the user.
+
+##### 7. LLM engine (`question_engines.llm`)
+Each turn sends the remaining menu names, the conversation and the rejected menus to `gemini-3.5-flash-lite` via OpenRouter, with structured output and a fallback after a 10 s timeout. It works on campus sessions only, so the app does not offer it.
 
 ---
 
@@ -523,21 +472,20 @@ When a result is shown, the server gives the LLM the menu, its strongest feature
 
 | Area | Decision | Rationale |
 |---|---|---|
-| **Session and room storage** | In server memory: sessions LRU-capped at 500, rooms at 200; versioned `snapshot()` for sessions | No extra infrastructure. A room keeps only what "Find another" needs after the result (satisfaction, beliefs, menus per restaurant), not the engine's fit tables. |
+| **Session and room storage** | In server memory: sessions LRU-capped at 500, rooms at 200; versioned `snapshot()` for sessions | No extra infrastructure. A room keeps only what "Find other places" needs after the result. |
 | **Concurrency** | One lock per session or room, and a step index on every answer | A stale or repeated tap gets `409 stale_step` with the current state instead of answering twice. |
-| **Room rounds** | The host's time limit per round (10, 15, 30 or 60 s); a silent or departed member answers "not sure"; deadlines checked on every read | No timer thread: the phones' polling moves the round on. "Not sure" changes neither the member's belief nor how relevant the question's family is. |
-| **Late poll replies** | The app sends no poll while its own request is out and drops a poll reply once a newer request has gone out | A slow poll could otherwise bring back old picks, and "Go here" would decide a place the host was not looking at. |
-| **Catalogue cache and prewarm** | The built restaurant catalogue is cached per (meal, allergies) for 5 min; the filter screen calls `prewarm` | Building ~4,400 restaurant candidates took most of the 2–3 s Start. Each session gets its own copy of the offers, because the area and price filters remove offers from it. |
-| **Frozen RL model** | Checked-in weights with SHA-256 checksums, loaded once, CPU-only PyTorch from a locked uv environment | Reproducible serving on the mini PC; a changed file or feature order fails at load instead of giving wrong recommendations. |
-| **Accounts** | Own token table: random tokens, only their SHA-256 stored, one per device; no DRF or JWT | Small, revocable per device and independent of `SECRET_KEY`. The app keeps the token in its own preferences file, excluded from backup, and redacts `Authorization` in logs. |
-| **Host handoff** | When the host leaves, the next member in join order who is still in the room becomes host | The room survives the host's exit (UAT cycle 1), and the order is predictable for everyone. |
-| **Earlier picks kept** | "Find other places" appends picks with a `batch` number instead of replacing them | Members can still choose a place shown earlier, and its votes stay (i5-P2). |
-| **Test bots** | Server-side room members added by the host; each answers every question at once like the benchmark's `ResponseOracle` toward a random dish; they never vote, host or leave | One person can test Group Mode, also in the alpha. Every log line counts bots, `interaction_report` drops bot rooms, and the app stops counting room actions once a bot joins, so tests never reach the beta numbers. |
-| **Interaction log** | Opt-in by `METCHU_INTERACTION_LOG_DIR`; one JSON line per event in a daily file, pruned after 30 days; random IDs, no IPs, device IDs, names, room codes or question text; errors are logged, never raised | Enough to compute drop-off, completion and room outcomes for the beta without a database table or a third party. |
-| **Client telemetry** | Firebase behind the app's own `Telemetry` interface; only release builds (or `-Pmetchu.telemetry=on`) with `google-services.json` report; advertising-ID permissions removed; non-fatal reports carry exception types only | Developers' runs and UI tests never mix into the beta's numbers, and swapping or removing Firebase touches one class. |
-| **Bans** | Removed from the app; "Find another" is the one way past a dish | Dish types already group variants, so turning down a proposal covers the old food-group ban. Undo can bring a turned-down menu back. |
-| **Versioned tags** | `FEATURE_VERSION` (now v3), `ALLERGEN_VERSION`, `PREPROCESS_VERSION`; a change re-tags or re-resolves | A session never mixes old and new feature meanings, and an outdated allergen tag counts as unknown. |
-| **Third-party vs in-house** | LangChain + Pydantic for LLM output; `google-auth` for ID tokens; Credential Manager on Android; RL inference, the decision tree and the group engine in-house | Libraries handle protocols and schemas; the engines need custom math. |
+| **Room rounds** | The host's time limit per round; a silent or departed member answers "not sure"; deadlines checked on every read | No timer thread: the phones' polling moves the round on. |
+| **Late poll replies** | No poll while the app's own request is out; a poll reply older than the latest request is dropped | A slow poll could otherwise bring back old picks, and "Go here" would decide a place the host was not looking at. |
+| **Room resume** | The room code and member token are kept in a preferences file excluded from backup; on launch the app re-enters that room unless the member left, or the room is gone, decided or from another day | A member who closed the app can return (beta report B1); Leave stays final. |
+| **Catalogue cache and prewarm** | The restaurant catalogue is cached per (meal, allergies) for 5 min; the filter screen calls `prewarm` | Building ~4,400 restaurant candidates took most of the 2–3 s Start. |
+| **Frozen RL model** | Checked-in weights with SHA-256 checksums, loaded once, CPU-only PyTorch from a locked uv environment | Reproducible serving on the mini PC; a changed file fails at load instead of giving wrong recommendations. |
+| **Accounts** | Own token table: random tokens, only their SHA-256 stored, one per device; no DRF or JWT | Small and revocable per device. The app keeps the token out of backups and redacts `Authorization` in logs. |
+| **Host handoff** | When the host leaves, the next member in join order becomes host | The room survives the host's exit (UAT cycle 1), predictably. |
+| **Test bots** | Server-side room members added by the host; each answers at once toward a random dish; they never vote, host or leave | One person can test Group Mode. `interaction_report` drops bot rooms, and the app stops counting room actions once a bot joins. |
+| **Interaction log** | Opt-in by `METCHU_INTERACTION_LOG_DIR`; one JSON line per event in a daily file, pruned after 30 days; random IDs, no IPs, names, room codes or question text; errors logged, never raised | Enough to compute drop-off, completion and room outcomes without a database table or a third party. |
+| **Client telemetry** | Firebase behind the app's own `Telemetry` interface; only release builds report; advertising-ID permissions removed; non-fatal reports carry exception types only | Developers' runs and UI tests never mix into the beta's numbers. |
+| **Versioned tags** | `FEATURE_VERSION` (v3), `ALLERGEN_VERSION`, `PREPROCESS_VERSION`; a change re-tags or re-resolves | A session never mixes old and new feature meanings; an outdated allergen tag counts as unknown. |
+| **Third-party vs in-house** | LangChain + Pydantic for LLM output; `google-auth` and Credential Manager for Google; Kakao SDK for invites; the engines in-house | Libraries handle protocols and schemas; the engines need custom math. |
 | **Deployment** | Mini PC with a fixed HTTPS address and a scheduled daily menu task; immutable release folders with rollback | Always on, reachable from any network, and an update can be rolled back without a cloud host. |
 
 ---
@@ -713,3 +661,4 @@ var telemetry: (Context) -> Telemetry = {
 | Null object | `Telemetry.None` (and its no-op `untimed` request) |
 | Selector | `AppContainer.telemetry` |
 | Clients | `RecommendViewModel`, `GroupViewModel`, `AccountViewModel`, `TimingInterceptor` |
+

@@ -16,11 +16,12 @@ SWPP 2026 Team 11. Metchu! asks a few questions and recommends one dish, and the
 | [[Release Readiness Report]] | The beta build against the Beta Testing Plan, and the release decision |
 
 **Supporting pages**
-- Testing: [[Beta Testing Plan]] · [[UAT Analysis – Iteration 4]] · [[UAT Analysis – Iteration 5]] · [[User Stories & User Acceptance Criteria]]
+- Testing: [[Beta Testing Plan]] · [[UAT Analysis – Iteration 4]] · [[UAT Analysis – Iteration 5]]
 - Personal RL engine: [[Personal RL Training]] · [[Personal RL Data and Prompts]]
-- [[Privacy Policy]]
+- [[Privacy Policy]] (ONE Store listing)
+- [[User Stories & User Acceptance Criteria]]: the Week 4 class exercise (2026-09-28), superseded by Requirements Section 5
 
 ## Process
 
 - AI Collaboration Reports: [[Iteration 1|AI Collaboration Report – Iteration 1]] · [[Iteration 2|AI Collaboration Report – Iteration 2]] · [[Iteration 3|AI Collaboration Report – Iteration 3]] · [[Iteration 4|AI Collaboration Report – Iteration 4]] · [[Iteration 5|AI Collaboration Report – Iteration 5]]
-- Meetings: [[Daily Standup Meeting Log]] · [[Iteration Meeting Log]]
+- Meetings: [[Daily Standup Meeting Log]]
