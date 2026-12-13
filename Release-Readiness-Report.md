@@ -8,7 +8,7 @@ This report evaluates the beta build against the [[Beta Testing Plan]] and the e
 
 **Evaluated build**
 
-| | |
+| Build | Details |
 |---|---|
 | Final build | `main` at **`e1844f1dffa95b68eb1bba5a9d3b51bb4e9bdc06`** (PR #89 merged, 2026-12-13); `team11-final.apk`, version 1.1 (versionCode 2), signed with the team's upload key |
 | Beta build | The ONE Store build, version 1.1, from PR #82 (`c36c72b`), used by testers 2026-12-07 – 12-11 |
