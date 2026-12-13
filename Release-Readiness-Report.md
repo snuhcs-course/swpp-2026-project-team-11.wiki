@@ -6,7 +6,39 @@ This report evaluates the beta build against the [[Beta Testing Plan]] and the e
 
 ## 1. Executive Summary and Release Decision
 
-_To be written._
+**Evaluated build**
+
+| | |
+|---|---|
+| Final build | `main` at **`e1844f1dffa95b68eb1bba5a9d3b51bb4e9bdc06`** (PR #89 merged, 2026-12-13); `team11-final.apk`, version 1.1 (versionCode 2), signed with the team's upload key |
+| Beta build | The ONE Store build, version 1.1, from PR #82 (`c36c72b`), used by testers 2026-12-07 – 12-11 |
+| Changes since the beta | Rejoining a room after the app closes (#83), KakaoTalk invites (#84), Korean reason wording (#85), no joining a room everyone left (#86), group result title (#87), v3 engine benchmark (#88), Settings → Recommendation style with the decision tree as Default (#89) |
+
+The telemetry and beta feedback below come from the beta build. Section 4 gives the regression evidence that carries them to the final build.
+
+**Results against the Beta Testing Plan**
+
+| Area | Result |
+|---|---|
+| Stability (O4) | **Pass.** 0 crashes, 0 ANRs, crash-free users 100% |
+| Response time | **Pass.** p50 124 ms, p90 392 ms over all requests (course: < 500 ms) |
+| Request errors (O4) | **Fail.** ≈ 8% of requests got no reply, against < 2%. Almost all fell on one day (12/8) |
+| Short conversation (O1, O2) | **Pass.** 89% of solo sessions reached a proposal; median 5 questions and 19 s; no question lost more than 11% of sessions |
+| Acting on the proposal (O1) | **Fail.** 12% of sessions that reached a proposal opened directions or saved the restaurant, against ≥ 50% |
+| Group mode (O3) | **Not measured.** 4 rooms were created and none was started |
+| AI quality (plan 4.1) | Mixed: efficiency and drop-off pass; completion fails; LLM-written reasons in ≥ 94% of requests; the reason survey has no results |
+
+**Release decision: a limited release, not a general release.**
+- **Ready:** the final build is stable and fast. The solo conversation works for real users. All app defects found in the beta that broke a task are fixed and covered by tests.
+- **Not ready:** two beta criteria failed, and group mode has no beta evidence at all.
+  - The request failures point to the team server and its tunnel, not to the app.
+  - The low completion may partly reflect the metric: most sessions ended with the app going to the background, which can mean the user simply went to eat.
+- **Decision:** ship `e1844f1` as the course's final build and keep it available to the current closed audience (ONE Store listing and APK link). Do not promote it as a general release until the conditions in Section 5 are met.
+
+**Main risks:**
+- **Server availability:** a single team machine behind a free tunnel.
+- **New default engine:** the final build asks with the decision tree, which real users have not tried. In simulation it needs a median of 9–11 questions, above the plan's 8.
+- **Group mode:** not validated with real users.
 
 ## 2. Quantitative Telemetry Analysis
 
@@ -158,12 +190,153 @@ _To be written._
 
 ## 3. App-Specific AI Quality Evaluation
 
-_To be written._
+### 3.1 AI features and what was measured
+
+| AI feature | In the beta build | In the final build | Evidence |
+|---|---|---|---|
+| Personal question policy | RL `personal.53.3`, the default | "Quick picks" | Beta server log; v3 benchmark (#88) |
+| Decision-tree engine | Selectable in the Developer menu | **Default** (#89) | v3 benchmark (#88) |
+| Group engine | One shared question per round | Same | Group v3 benchmark (#88); no beta rooms |
+| Recommendation reason (LLM, template fallback) | English trait keys in the Korean prompt | Korean trait words (#85) | Server warnings; tester report |
+| Menu feature extraction (LLM, offline) | 53-feature v3 data | Same | Human review on the earlier v2 data only ([[Testing Documentation]] §3.5) |
+
+The thresholds below were fixed before the beta ([Beta Testing Plan, 4.1](Beta-Testing-Plan#41-quality-dimensions-and-thresholds)) and before the benchmark run (`PLAN.md`, committed in `9542fd2`). None was changed after the results.
+
+### 3.2 Beta results (real users)
+
+| Feature | Dimension | Measure | Threshold | Result |
+|---|---|---|---|---|
+| Personal policy | Efficiency | Median questions to the first proposal | ≤ 8 | **5** ✅ |
+| Personal policy | Question quality | No question with drop > 15% (≥ 10 views) | Pass / fail | **Pass** (max 11%) ✅ |
+| Personal policy | Proposal ranking | Median "find another" before leaving a proposal | ≤ 2 | **0** ✅ |
+| Personal policy | Proposal quality | Completion among sessions that reached a proposal | ≥ 50% | **12%** (2 of 17) ❌ |
+| Group engine | Decision quality | Room completion; agreeing members | ≥ 60%; median ≥ 50% | No room was started: not measured |
+| Reason | Availability | Requests whose LLM attempts all failed | ≤ 10% | **≤ 6%** (1 of at least 17) ✅ |
+| Reason | Perceived relevance | Survey, "The reason matched my answers" | Mean ≥ 3.5 | No survey results were available: not measured |
+
+- **Engine split.** The plan reports engines separately and the decision tree only with at least 10 sessions. The server report does not split sessions by engine, and the decision tree could only be picked in the Developer menu. So the figures above are treated as RL results; no decision-tree result is reported.
+- **What the low completion means.**
+  - 11 of the 17 sessions that reached a proposal ended there without asking for another dish.
+  - 10 sessions ended with the app going to the background.
+  - The log cannot tell a satisfied user who walked to a known cafeteria from one who gave up. Completion counts only in-app actions (directions, bookmark), which campus regulars may not need.
+- **Question quality.** No question passed the drop threshold, but the testers named two weaknesses:
+  - "The questions feel similar every time" (B1).
+  - Two broth questions that read like duplicates (B2). They are distinct features, the amount of broth and a dish boiled in its broth, but the wording does not show it.
+
+### 3.3 Offline benchmark (simulated users, v3, 2026-12-08, #88)
+
+200 scenarios × 2 engines × 3 repeats = 1,200 sessions on the live 12/08 menus; 0 engine and 0 simulated-user errors. Criteria P1–P5 were frozen before the run.
+
+| Situation | Engine | P1 first pick ≥ 50% | P3 median questions ≤ 8 | P4 success ≥ 70% | P5 step p95 ≤ 1 s |
+|---|---|---|---|---|---|
+| `in_menu` | Decision tree | 36.0% ❌ | 11 ❌ | 28.7% ❌ | 35 ms ✅ |
+| `in_menu` | RL | 17.3% ❌ | 7 ✅ | 20.7% ❌ | 227 ms ✅ |
+| `multiple` | Decision tree | 14.7% ❌ | 9 ❌ | 18.7% ❌ | 35 ms ✅ |
+| `multiple` | RL | 10.0% ❌ | 6 ✅ | 8.7% ❌ | 227 ms ✅ |
+| `close_alternative` | Decision tree | 12.0% ❌ | 10 ❌ | 53.3% ❌ | 34 ms ✅ |
+| `close_alternative` | RL | 2.7% ❌ | 7 ✅ | 30.0% ❌ | 242 ms ✅ |
+
+- **Neither engine meets the acceptance criteria (P1, P2, P4) in any judged situation.**
+- **RL is shorter:** it reaches a proposal with about 30% fewer questions and is the only engine within 8.
+- **The decision tree picks better:** its first pick is significantly better in `in_menu` (+18.7 points) and `close_alternative` (+9.3). The default-engine rule fixed before the run therefore chose the decision tree, which #89 shipped. RL stays available as "Quick picks".
+- **Why proposals fail:** most failures follow uncertain answers. With no blurred answers, the decision tree's first pick in `in_menu` is 70.6%.
+- **Group engine:** 144 cases on 12/08 lunch.
+  - It asks 20 questions per group, against 50–54 when members answer separately.
+  - It meets the Iteration 4 criteria in 4 of 6 member-type × situation cells. `similar` misses with LLM members by .0001 and .001; `conflict` misses with oracle members.
+
+### 3.4 How beta and benchmark relate
+
+- **Agreement on length.** In the beta, RL reached a proposal after a median of 5 questions; in simulation, 6–7. The beta's short conversations are consistent with the simulation.
+- **Agreement on acceptance.** Real completion was low (12%), and so was simulated success. Both suggest that proposal quality, not the conversation's length, is the weak point.
+- **Risk for the final build.** Its default, the decision tree, asked a median of 9–11 questions in simulation, above the beta's 8-question threshold, and real users have not tried it. Shorter conversations were a strength of the beta; a follow-up beta must check that the new default keeps them (Section 5).
+
+### 3.5 Reasons and data
+
+- **Reason availability.** Three LLM attempts failed, all on 12/9. One request fell back to the template reason, so the user still saw a reason.
+- **Reason wording.** A tester's reason read "한식이고 쫄깃한 식나라서 골랐어요": the model had been given English trait keys and translated them itself. #85 gives it the Korean trait words. Live reasons were not regenerated after the fix, since that is a paid call.
+- **Menu data.** Two beta reports point to the candidate data rather than the engines:
+  - A lunch-special menu shown for dinner.
+  - An oden bar ranked above chicken restaurants for 양념치킨.
+- **Feature extraction.** It was last reviewed by people on the v2 data (98.2%) and not re-reviewed on v3.
 
 ## 4. Defects, Regression Evidence, and Test Readiness
 
-_To be written._
+### 4.1 Defects found during the beta
+
+Severity follows the [Beta Testing Plan, 5.3](Beta-Testing-Plan#53-severity-and-priority). Tester feedback is listed in full in [[Testing Documentation]] §6.4; this table keeps the defects and adds those the team and telemetry found.
+
+| Defect | Found by | Severity | Status in `e1844f1` | Regression evidence |
+|---|---|---|---|---|
+| A member who closed the app during a room could not get back in | Tester B1 | major | **Fixed (#83).** An explicit Leave stays final, by design | 6 new `GroupViewModelTest` cases. A review follow-up keeps a decided or stale room from being entered, with 2 tests that fail without it |
+| An invite could not open the app | Tester B1 | minor | **Fixed (#84)** | `EntryTest` case. On a phone (12/9), a real KakaoTalk invite sent from an upload-key build opened the join screen with the code |
+| Garbled trait words in Korean reasons | Tester B3; the team | minor | **Fixed (#85)** | Tests check the Korean prompt's trait words and questions. Live wording not re-checked (paid call) |
+| A room everyone had left could still be joined | The team (12/9) | major | **Fixed (#86)** | `test_nobody_joins_a_room_everyone_has_left` fails without the fix |
+| The group result's title sat 20 dp left of centre | Tester B1 (screenshot) | cosmetic | **Fixed (#87)** | `MapBarLayoutTest` fails without the fix; 110 instrumented tests passed on the PR |
+| Requests with no reply, ≈ 160 on 12/8 | Telemetry | major | **Open.** The app is unchanged; the cause is on the server or tunnel side and was not traced | – |
+| 2 `app_exception` events on 12/7 with no Crashlytics report | Telemetry | unknown | **Open.** Cannot be classified | – |
+| A lunch-special menu shown for dinner | Tester B2 | minor | Open, not investigated | – |
+| An oden bar ranked above chicken restaurants for 양념치킨 | Tester B3 | minor | Open | – |
+| Two broth questions read as duplicates | Tester B2 | minor | Open (wording) | – |
+
+- **No critical defect** was found: no crash, no ANR, no allergen in a proposal.
+- **Open defects:** every defect that blocked a task is fixed. Of the 5 still open, one is major (the server outage) and one cannot be classified yet (the `app_exception` events).
+- **Process gap.** The plan said every report would be copied into GitHub Issues with a severity label. That was not done. Reports were triaged in the testing channel and recorded in Testing Documentation §6.4 instead. Each fix PR names the report it fixes.
+
+### 4.2 Regression evidence on the final build
+
+| Suite | Commit | Result |
+|---|---|---|
+| Backend (`pytest backend`, sqlite) | `e1844f1` | 842 passed, 1 failed, 174 subtests passed (Windows 11, Python 3.13, PyTorch 2.14 CPU). The failure is a test that leaves a CSV open, which Windows cannot delete (`test_feature_benchmark.py`, WinError 32); it is not an app defect. The #89 author's run of the same suite passed 843 of 843 |
+| Android JVM (`testDebugUnitTest`) | `e1844f1` | 295 passed, 0 failed |
+| Android on device (`connectedDebugAndroidTest`) | `82cdde3` (#87), 12/9 | 110 passed, 0 failed |
+| Android on device, focused | `44a458c` (#89) | 8 recommendation-style tests passed (author's run) |
+| Release build | `e1844f1` | Built, signed with the upload key and checked: package, version, Firebase configuration and the KakaoTalk scheme are present |
+
+- **Fixes carry their own tests.** Each beta fix that could be reproduced in a test has one that fails without the fix (#83 follow-up, #86, #87).
+- **Coverage.** It was last measured on `c36c72b`, the beta build: server 95% of 9,146 statements; Android View 83.6%, Model 85.8%, ViewModels 84.8–89.7% ([[Testing Documentation]] §2.2). The changes since then are small and each added tests; coverage was not re-measured on `e1844f1`.
+
+### 4.3 Test readiness
+
+- **Not run on the final commit:** the full on-device suite. Its last full run was on #87's branch, before #84 and #89 changed the main activity and the settings.
+- **Known coverage gaps:**
+  - The RL engine is at 88.2%: `rl/benchmark.py` has no test.
+  - `FirebaseTelemetry` and `GoogleSignIn` are checked only on devices.
+- **Missing measurements:**
+  - Per-endpoint latency: Firebase URL patterns were not set up.
+  - The number of reason requests: the team server keeps no access log.
+- **Never used by testers:**
+  - The final build's default engine (the decision tree).
+  - Group mode beyond the lobby.
 
 ## 5. Final Readiness Assessment and Hypothetical Action Plan
 
-_To be written._
+### 5.1 Readiness by area
+
+| Area | Readiness | Basis |
+|---|---|---|
+| Stability | Ready | 0 crashes and 0 ANRs in the beta; fixes tested |
+| App performance | Ready | p90 392 ms, app start p90 81 ms |
+| Solo recommendation flow | Ready, with a caveat | Short conversations and low drop-off with RL. The decision tree, now the default, is untested with real users |
+| Proposal quality | Not ready | 12% completion in the beta; acceptance criteria failed in the benchmark |
+| Group mode | Not validated | No room started in the beta; the benchmark meets 4 of 6 cells |
+| Server operations | Not ready | ≈ 8% of requests got no reply, almost all on one day; one machine behind a free tunnel |
+| Store release | Partly ready | ONE Store has 1.1 without KakaoTalk invites; recipients need a store update (versionCode 3 with the Kakao key) to open an invite |
+
+**Assessment:** the app is ready as the course's final build and for continued use by a small closed audience. It is not ready for a general release. The blockers are operational availability, proposal quality, and validation of the new default engine and of group mode, not crashes or app performance.
+
+### 5.2 Hypothetical action plan
+
+If the project continued, the next three weeks would be:
+
+| # | Action | Addresses | Done when |
+|---|---|---|---|
+| 1 | Host the server on a managed instance with uptime alerts. Keep an HTTP access log. Set Firebase custom URL patterns for each endpoint | Request errors; missing per-endpoint latency and reason counts | Error rate < 2% over a week; p90 per endpoint ≤ 3 s |
+| 2 | Run a one-week follow-up beta on `e1844f1`, with the engine logged per session and at least 10 sessions per style | The untested decision-tree default | Median questions ≤ 8 with the decision tree, or switch the default back to "Quick picks" |
+| 3 | Add an explicit "I'll eat this" action on the result, and count it with directions and bookmarks | Completion that cannot be read from the log | Completion is measurable; ≥ 50% of sessions that reach a proposal |
+| 4 | Hold two supervised group sessions of 3–4 people each | Group mode with no beta evidence | Room completion ≥ 60%; timeouts ≤ 20%; ≤ 5 min to decide |
+| 5 | Fix candidate data: limit menu items to their meal time, rank specialty restaurants first, reword the two broth questions | Open minor defects; tester requests | The beta reports no longer reproduce; benchmark rerun with frozen criteria |
+| 6 | Ship versionCode 3 to ONE Store with the Kakao key | Invites that do not open the store build | Invites open the store build on a recipient's phone |
+| 7 | Run the planned end-of-beta survey | Reason relevance not measured | Mean ≥ 3.5 for "The reason matched my answers" |
+| 8 | Run the full on-device suite and coverage on the release commit, as a release gate | Test readiness gaps | All suites pass on the exact release commit |
+
+**Conditions for a general release:** actions 1–4 meet their targets, and no open defect is major or critical.

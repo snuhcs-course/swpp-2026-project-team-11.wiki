@@ -789,7 +789,7 @@ What the app and server record, how each metric is calculated, and the privacy r
 
 **Feedback and triage**
 
-The final build is `main` at `e1844f1`. Issues 1 and 2 were addressed after the beta (PRs #84 and #83).
+The final build is `main` at `e1844f1`. Issues 1, 2, 7 and 12 were addressed after the beta (PRs #84, #83, #85 and #87).
 
 | # | Feedback (tester) | Severity | Status in the final build |
 |---|---|---|---|
@@ -799,12 +799,12 @@ The final build is `main` at `e1844f1`. Issues 1 and 2 were addressed after the 
 | 4 | Two questions look like duplicates: "국물 있는 음식이 당겨요?" and "국물과 함께 끓인 음식이 당겨요?" (B2) | minor | **By design, but confusing:** two features, the amount of broth and a dish boiled in its broth (`feature_schema.json`). The wording does not show the difference |
 | 5 | With dinner selected, a restaurant showed a lunch-special menu (B2) | minor | Open, not investigated |
 | 6 | For 양념치킨, chicken restaurants should rank above an 오뎅바 (B3) | minor | Open; same as the alpha's request for specialty restaurants first |
-| 7 | A typo in the dish's reason: "한식이고 쫄깃한 식나라서 골랐어요" (B3) | cosmetic | AI quality, open: the reason was written by the LLM (the template reads "… 원하셔서 … 골랐어요"). The reason check covers length, language, dish names and evidence, not spelling |
+| 7 | A typo in the dish's reason: "한식이고 쫄깃한 식나라서 골랐어요" (B3) | minor | **Fixed (#85):** the LLM got English trait keys and translated them itself. Korean reasons now get the Korean trait words. The team found the same reason on 12/9 |
 | 8 | Recommend only restaurants open at the chosen meal time (B4) | – | Feature request; opening hours are not in the data |
 | 9 | Searching near "me" rather than the whole campus (B1) | – | **By design:** the ONE Store build sends no location. Listing an app that sends location needs a business registration (answered in the channel) |
 | 10 | History shows one restaurant per dish; wants its menu and prices (B2) | – | Feature request |
 | 11 | Pressing Continue after every answer is slow; move on at once (B2) | – | Feature request |
-| 12 | The top bar looked misplaced in a screenshot (B1) | – | **Not a bug:** a Galaxy scrolling capture (S25); confirmed with the tester |
+| 12 | The restaurant name in a group result's top bar sat left of the middle (B1's S25 screenshot) | cosmetic | **Fixed (#87):** on every phone, the group result's title was 20 dp left of centre. A layout test covers it |
 
 **What testers liked.** The idea and the UI's small details; one tester would use the app once it is released (B2). Another is using it regularly (B3).
 
