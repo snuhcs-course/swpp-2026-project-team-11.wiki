@@ -20,7 +20,7 @@ This report evaluates the beta build against the [[Beta Testing Plan]] and the e
 |---|---|
 | Stability (O4) | **Pass.** 0 crashes, 0 ANRs, crash-free users 100% |
 | Response time | **Pass.** p50 124 ms, p90 392 ms over all requests (course: < 500 ms) |
-| Request errors (O4) | **Fail.** ≈ 8% of requests got no reply, against < 2%. Almost all fell on one day (12/8) |
+| Request errors (O4) | **Fail.** ≈ 8% of requests got no reply, against < 2%: about 160 on 12/8 and 50 on 12/12 |
 | Short conversation (O1, O2) | **Pass.** 89% of solo sessions reached a proposal; median 5 questions and 19 s; drop-off at most 11% at any step |
 | Acting on the proposal (O1) | **Fail.** 12% of sessions that reached a proposal opened directions or saved the restaurant, against ≥ 50% |
 | Group mode (O3) | **Not measured.** 4 rooms were created and none was started |
@@ -139,7 +139,7 @@ This report evaluates the beta build against the [[Beta Testing Plan]] and the e
 ### 2.8 Unplanned findings
 
 These were not among the planned measurements:
-- request failures concentrated on one day (12/8), and the missing per-endpoint URL patterns (2.4);
+- request failures concentrated on two days (12/8 and 12/12), and the missing per-endpoint URL patterns (2.4);
 - 2 `app_exception` events that never reached Crashlytics (2.3);
 - "app sent to the background" as the most common way a session ended (2.6);
 - 4 rooms created and none started (2.5);
@@ -258,7 +258,7 @@ Severity follows the [Beta Testing Plan, 5.3](Beta-Testing-Plan#53-severity-and-
 | Solo recommendation flow | Ready, with a caveat | Short conversations and low drop-off with RL. The decision tree, now the default, is untested with real users |
 | Proposal quality | Not ready | 12% completion in the beta; acceptance criteria failed in the benchmark |
 | Group mode | Not validated | No room started in the beta; the benchmark meets 4 of 6 cells |
-| Server operations | Not ready | ≈ 8% of requests got no reply, almost all on one day; one machine behind a free tunnel |
+| Server operations | Not ready | ≈ 8% of requests got no reply, most on 12/8; one machine behind a free tunnel |
 | Store release | Partly ready | ONE Store has 1.1 without KakaoTalk invites; recipients need a store update (versionCode 3 with the Kakao key) to open an invite. The final APK has the same version (1.1, versionCode 2) as the beta store build, so the two cannot be told apart by version |
 | Core functionality | Ready, with a gap | Key stories 1–5 are implemented and passed the UAT; key story 6 (personalization) was not implemented |
 | Usability | Ready | Alpha SUS mean 81.3 ([[Testing Documentation]] §6.2) |
