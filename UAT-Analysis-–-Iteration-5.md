@@ -80,7 +80,7 @@ Comments in the sheet are in Korean and paraphrased here.
 
 - **Uneven coverage:** the TA ran 18 steps, and tester 1 skipped four group steps. Most allergy and group steps have one or two results.
 - **Not in the script:** the price range filter and directions, both planned for cycle 2 in the Iteration 4 analysis.
-- **Ratings stay per step and optional.** The per-session measures of Testing Documentation 4.2 were not collected.
+- **Ratings stay per step and optional.** The per-session measures of Testing Documentation 4.1 were not collected.
 - **No session logs:** the server interaction log was added on 11/29 (PR #73), after this session.
 - **No screenshots** of the rejected steps, although the cycle 2 plan asked for them. This is why the two allergy cases cannot be settled from the evidence.
 - **The build predates Iteration 5.** Items marked fixed above have not been retested in a UAT; the alpha test (11/30) ran the Iteration 5 build.

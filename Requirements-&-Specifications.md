@@ -65,7 +65,7 @@ People around SNU decide today with cafeteria menu apps (Siksha), map apps (Nave
 
 ## 5. Functional Requirements
 
-The six key stories in 5.1 are the **user acceptance test (UAT) stories**, presented at the Iteration 3 TA meeting (2026-11-04) and unchanged since. Section 5.2 details every requirement as US-1 to US-17 with acceptance criteria.
+The six key stories in 5.1 are the **user acceptance test (UAT) stories**, fixed at the end of Iteration 3 (version 1.7, 2026-11-06), after the TA meeting of 2026-11-04, and unchanged since. Section 5.2 details every requirement as US-1 to US-17 with acceptance criteria.
 
 ### 5.1 Key user stories for UAT
 
@@ -111,7 +111,7 @@ As a user who dislikes the proposal, I want another suggestion, so that my earli
 As a user with a food allergy, I want to register it once, so that the app never proposes a menu I cannot eat.
 - **Given** I chose "Peanuts" in Settings, **when** I finish any session, **then** no proposed menu has a dish tagged with peanuts, or a dish whose allergens are not known.
 - **Given** no menu for the chosen meal is known to be free of my allergens, **when** I start, **then** the app says so and points me to Settings or another meal.
-- **Given** I open Settings, **when** I look at the allergies, **then** a note says the tags are AI estimates from dish names and that I should confirm a severe allergy with the restaurant.
+- **Given** I open Settings, **when** I look at the allergies, **then** a note says the tags are AI guesses from dish names and that I should double-check with the restaurant.
 
 **US-6. Correct a mistake** (implemented)
 As a user who tapped the wrong answer, I want to undo it, so that I can correct it without starting over.
@@ -138,14 +138,14 @@ As a user on an unreliable network, I want to be told when something went wrong,
 - **Given** a request is still running, **when** I tap again, **then** the tap is ignored and my answer is applied only once.
 
 **US-12. Personalization** (not implemented)
-As a returning user, I want the app to take my personal preferences so that I need fewer questions.
+As a returning user, I want the app to learn from my recent picks, so that I need fewer questions.
 - **Given** I had noodles for lunch, **when** I start a dinner session, **then** noodle menus start with a lower score.
 
 **US-13. Group Mode** (implemented, Iteration 4; changed in Iteration 5 and the final release)
 As a member of a group, I want to join a shared session on my phone, so that we agree on one restaurant that is acceptable to everyone.
 - **Given** I tap "Create a room", **when** I pick a time limit (10, 15, 30 or 60 s; 15 by default), **then** I get a 4-digit code and am the host; guests give a name first, signed-in users appear by username.
 - **Given** I am in the lobby, **when** I tap "Send invite", **then** a KakaoTalk message goes out whose button opens the app's join screen with the code filled in (without KakaoTalk, Android's share sheet sends the code as text).
-- **Given** a room is open with 2–8 members, **when** the host taps "Start · N", **then** every phone shows the same question and "Answer within N s"; a member who does not answer counts as "I'm not sure".
+- **Given** a room is open with 2–8 members, **when** the host taps "Start · 3" (the member count), **then** every phone shows the same question and "Answer within 15 s" (the room's limit); a member who does not answer counts as "I'm not sure".
 - **Given** all rounds are over (at most 4), **when** the result is shown, **then** every phone shows the same one or two restaurants, each with one dish per member that the member can eat, the member's own row first.
 - **Given** the result is shown, **when** a member taps the heart on a restaurant, **then** every phone shows "Agree n", and the heart stays filled on that member's phone.
 - **Given** the result is shown, **when** the host picks "Find other places", **then** new restaurants are added after the earlier ones, which keep their votes and can still be chosen.
@@ -180,10 +180,10 @@ As a user who wants an answer fast, I want to choose between more careful and qu
 ## 6. Non-functional Requirements
 
 - **Efficiency:** fewer questions on average than the baseline engine on the same menus. There is no fixed limit; the engine stops when another question is unlikely to change its proposal.
-- **Quality:** first-pick acceptance rate ≥ 50%, and ≥ 15%p above the baseline.
+- **Quality:** first-pick acceptance rate ≥ 50%, and ≥ 15 percentage points above the no-question and random baselines.
 - **Latency:** the first question appears within 5 s of Start. The next question or proposal appears within 0.5 s with the decision tree and RL (3 s with the LLM). The reason may arrive later and never blocks the user.
 - **Group rounds:** every phone in a room shows the same question; a round ends when everyone has answered or after the room's time limit, and the next state reaches every phone within about a second.
-- **Menu freshness:** the day's cafeteria menus are fetched, split into dishes and tagged by 07:00 KST. A failed run is reported, never silently skipped.
+- **Menu freshness:** the day's cafeteria menus are fetched, split into dishes and tagged each morning from 07:00 KST, with re-runs during the day. A failed run is reported, never silently skipped.
 - **Correctness:** a proposal is always on sale for the chosen meal and never has the user's allergens or unknown allergens. A menu the user turned down is not proposed again in the session.
 - **Reliability:** a network failure or unexpected reply never crashes the app or loses the screen. A failed LLM call falls back to a fixed question or a template reason.
 - **Consistency:** a repeated or simultaneous tap is applied at most once, and the screen always shows the step the server is on.
@@ -196,7 +196,7 @@ As a user who wants an answer fast, I want to choose between more careful and qu
 
 ## 7. User Interface Requirements
 
-The wireframe is built from emulator captures of `main` at `c36c72b` (the beta build; English, the 2026-11-02 lunch menu, test bots in the room). Black arrows are user input, grey arrows go back, and the red row shows the failure cases. The final build adds only the Recommendation style setting (screen 13) and the KakaoTalk invite (G2). The Iteration 3 wireframe is kept as [wireframe-i3.png](https://raw.githubusercontent.com/wiki/snuhcs-course/swpp-2026-project-team-11/images/wireframe-i3.png).
+The wireframe is built from emulator captures of `main` at `c36c72b` (the beta build, when RL was the default; English, the 2026-11-02 lunch menu, test bots in the room). Black arrows are user input, grey arrows go back, and the red row shows the failure cases. The final build adds only the Recommendation style setting (screen 13) and the KakaoTalk invite (G2). The Iteration 3 wireframe is kept as [wireframe-i3.png](https://raw.githubusercontent.com/wiki/snuhcs-course/swpp-2026-project-team-11/images/wireframe-i3.png).
 
 [[images/wireframe-i5.png]]
 
@@ -211,7 +211,7 @@ Numbers match the wireframe.
 | 6 | Filter | Choose what to search | Meal (one of Breakfast, Lunch, Dinner); Place (any of Campus, SNU Stn, Nakseongdae); Price (any of ₩, ₩₩, ₩₩₩); Start | Starting with no place or no price range |
 | 7 | Question | Answer one question | Pick one of five steps, then Continue; "Recommend now" after one answer; Back undoes the last answer; Home | Free text; "Recommend now" before the first answer |
 | 8–9 | Proposal, Reason | Reveal the dish, then why it fits | Continue; Back | — |
-| 10 | Result | The dish and where to get it | Tap a pin or a place; per place "All menus", "Directions", "Open in maps", the star (signed in); "+" → "Find another"; tap the dish name for the dishes so far; Home | Accepting explicitly: the user simply goes to eat |
+| 10 | Result | The dish and where to get it | Tap a pin or a place; per place "All menus", "Directions", "Open in maps", the star (signed in); "+" → "Find another"; tap the dish name for the dishes so far; Home | An "accept" button: there is none; the user simply goes to eat |
 | 11 | All menus | Everything that place serves at that meal, the found dish highlighted | Scroll; close | Picking a dish from the list |
 | 12 | Dishes so far | Switch between the dishes proposed in this session | Pick one | — |
 | 13 | Settings | Account, saved lists, allergies, recommendation style, location, language | Bookmarks; History; Allergies; Recommendation style (Default or Quick picks); Location permission; Language; licences; Developer menu | — |
@@ -220,14 +220,14 @@ Numbers match the wireframe.
 | 16 | Saved place | One restaurant on a map | "Directions"; "Open in maps"; remove the bookmark | — |
 | G0 | Guest name | A name for a signed-out member | Type a name; Next | Next with no name |
 | G1 | Room choices | The room's meal, places, price ranges and time limit | As in 6, plus 10, 15, 30 or 60 s; "Create a room" | As in 6 |
-| G2 | Lobby | Wait for friends | "Send invite" (KakaoTalk); see members and their allergies; host: "Start · N", "+ Add a test bot"; Leave room | Starting alone |
-| G3 | Group question | Answer the shared question | Answer within the time limit; see "n of N answered"; host: "Recommend now" after the first round; Leave room asks first | Seeing others' answers; changing an answer; rejoining after Leave |
+| G2 | Lobby | Wait for friends | "Send invite" (KakaoTalk); see members and their allergies; host: "Start · N", "+ Add a test bot"; Back leaves the room | Starting alone |
+| G3 | Group question | Answer the shared question | Answer within the time limit; see who has answered (a check on each member's chip); "Leave room" asks first | Seeing others' answers; changing an answer; rejoining after Leave |
 | G4–G5 | Group result, host menu | Restaurants with each member's dish | Switch restaurants; the heart ("Agree n"); host "+": "Go here", "Find other places" | Voting after the host has decided |
 | G6–G7 | Confirm, Decided | Settle the place | Host: "Shall we go with A?" → "Decide" or "Go back"; then every phone shows "It's A! See you there!" | Deciding twice |
 | G8 | Join by code | Enter a room code | Type 4 digits; Join | Joining with fewer than 4 digits |
 | F1 | Nothing to recommend | Explain why no dish can be proposed | Go back | Anything else |
 | F2 | Request failed | Explain a failed request; the screen underneath is kept | Try again | — |
-| F3 | Session lost | The server no longer has the session | Start again | — |
+| F3 | Session lost | The server no longer has the session | "Go back" to Home | — |
 
 While a request is running, the tapped control stays highlighted and further taps are ignored.
 
@@ -243,7 +243,7 @@ While a request is running, the tapped control stays highlighted and further tap
 | Server unreachable | F2: "I can't reach the server. Please check your internet connection." | Try again |
 | Server error | F2: "Oops, something went wrong on the server. Shall we try again in a moment?" | Try again |
 | Selected engine unavailable | "This way of asking isn't available right now. Pick another one in Settings." | Choose another style |
-| Session lost on the server (e.g. restart) | F3: "The recommendation got cut off. Shall we start over?" | Start over |
+| Session lost on the server (e.g. restart) | F3: "The recommendation got cut off. Shall we start over?" | Go back to Home and start again |
 | The reason cannot be written | The reason line is left out; the rest of the result is unchanged | Nothing needed |
 | Wrong room code, or a room everyone has left | "No room is open with this code. Please check it again." | Type another code |
 | Room started or full | "That room has already started. Ask for a new room code." / "That room is full. A room holds up to 8 people." | Ask for a new room |

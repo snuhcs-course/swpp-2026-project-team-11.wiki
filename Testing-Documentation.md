@@ -65,7 +65,7 @@ A PR is merged only when both CI jobs pass and a teammate has reviewed it. No te
 |---|---|---|---|
 | Server (Django) | pytest 9 + pytest-django 4 (runs the Django `TestCase` classes too) | Fake LLM objects; `unittest.mock` for the Siksha API; SQLite test database | coverage.py 7 |
 | Android, JVM | JUnit 4, kotlinx-coroutines-test, AndroidX core-testing | OkHttp MockWebServer, a fake `ApiService` | JaCoCo (Android Gradle Plugin) |
-| Android, on device | Espresso, AndroidX JUnit | The same fake `ApiService` | JaCoCo (Android Gradle Plugin) |
+| Android, on device | Espresso, Compose UI test, AndroidX JUnit | The same fake `ApiService` | JaCoCo (Android Gradle Plugin) |
 
 Integration tests are part of the same suites:
 - The REST API tests run whole sessions through Django's test client, on the real engines and a test database.
@@ -122,7 +122,7 @@ cd client
 
 #### Final build (2026-12-13)
 
-Run on `main` at `e1844f1` (PR #89), the evaluated build of the [[Release Readiness Report]]. Coverage was not measured again; the changes since Iteration 5 (PRs #83–#89) each came with tests.
+Run on `main` at `e1844f1` (PR #89), the evaluated build of the [[Release Readiness Report]]. Coverage was not measured again; the changes since Iteration 5 (PRs #83–#89) each came with tests. PRs #83 and #84 were merged without an on-device run, and #89 ran 8 focused on-device tests.
 
 | Suite | Environment | Tests | Passed | Failed | Skipped |
 |---|---|:---:|:---:|:---:|:---:|
@@ -187,7 +187,7 @@ Android, on-device UI tests:
 | Android View (60%) | 100% | not measured |
 | Tests: backend · Android JVM · on device | 308 · 59 · 34, all passed | 744 · 173 · 46 of 48 |
 
-- Iteration 4's two on-device failures depended on test order; both were gone in the full Iteration 5 run. `AccountViewModel` reached 87.7% in Iteration 5 after the error-code cases were added.
+- Iteration 4's two on-device failures depended on test order: one (`aSavedLlmChoiceRunsRlAfterRelaunch`) passed in the full Iteration 5 run; the other was removed from the suite. `AccountViewModel` reached 87.7% in Iteration 5 after the error-code cases were added.
 - Coverage reports: Iteration 2 [server](https://raw.githubusercontent.com/wiki/snuhcs-course/swpp-2026-project-team-11/images/coverage-i2-backend.png) · [Android unit](https://raw.githubusercontent.com/wiki/snuhcs-course/swpp-2026-project-team-11/images/coverage-i2-client-unit.png) · [Android device](https://raw.githubusercontent.com/wiki/snuhcs-course/swpp-2026-project-team-11/images/coverage-i2-client-device.png); Iteration 4 [server](https://raw.githubusercontent.com/wiki/snuhcs-course/swpp-2026-project-team-11/images/coverage-i4-backend.png) · [Android unit](https://raw.githubusercontent.com/wiki/snuhcs-course/swpp-2026-project-team-11/images/coverage-i4-client-unit.png).
 
 ## 3. AI Module Testing
@@ -196,9 +196,9 @@ Android, on-device UI tests:
 |---|---|---|---|---|
 | 3.1 | Feature extraction review (people, v2 data) | `feature_benchmark_results/2026-11-02-review/` | 2026-11-05, before any rating | Cafeteria ❌ (one feature 82.7% < 85%); general ✅ |
 | 3.1.2 | Recommendation user study | `engine_benchmark_results/2026-11-02/scenarios.json` | Iteration 3 | Not completed |
-| 3.2 | Group Mode benchmark (v2 data) | `group-2026-11-10-{cafeteria,general}-shared/cases.json` (`f3c7e07`) | `1789bd2`, `960368c` | LLM members 2 of 6 situations; oracle 5 of 6 |
+| 3.2 | Group Mode benchmark (v2 data) | `group-2026-11-10-{cafeteria,general}-shared/cases.json` (`f3c7e07`) | `1789bd2`, `eb70d4c`, `960368c` | LLM members 2 of 6 situations; oracle 5 of 6 |
 | 3.3–3.4 | Personal RL policy, training-time checks | Synthetic validation panel | Not a frozen benchmark | `personal.53.3`: 99.12% acceptance, 7.19 questions on the panel |
-| **3.5** | **v3 benchmark: RL vs decision tree, and group mode** | `engine_benchmark_results/v3-2026-12-08/scenarios.json`, `group-v3-2026-12-08/cases.json` (`9542fd2`) | `PLAN.md`, `9542fd2`, before any run | Personal: no judged situation passes for either engine; the decision tree became the default. Group: 4 of 6 |
+| **3.5** | **v3 benchmark: RL vs decision tree, and group mode** | `engine_benchmark_results/v3-2026-12-08/scenarios.json`, `group-v3-2026-12-08/cases.json` (`9542fd2`) | `PLAN.md`, `9542fd2`, before any session was played | Personal: no judged situation passes for either engine; the decision tree became the default. Group: LLM members (the verdict) 2 of 3 situations; oracle 2 of 3 |
 | 3.6 | AI quality with beta users | Real sessions | [Beta Testing Plan, 4.1](Beta-Testing-Plan#41-quality-dimensions-and-thresholds), before the beta | 4 of 5 measured criteria pass; completion fails |
 
 No frozen case or threshold was changed after its results. Results are reported per situation, never averaged across situations.
@@ -212,7 +212,7 @@ Owner: Bonjae Ku. Code and data: PR #48. Testers: Bonjae Ku, Shinseo Kim, Mingyu
 **Plan.** People judge the LLM's extracted features value by value: for each dish, each of the 32 means and 32 stds is marked X (wrong) or left blank. A mean is wrong when it is 0.3 or more off the extraction rubric; a std when it plainly contradicts how much the dish's recipes vary.
 - **Frozen samples:** 80 of 127 cafeteria dishes (2026-11-02 snapshot) and 66 of 1,598 general dishes (restaurants near the stations, export of 2026-11-04). Half of each sample is "hard" dishes (two or more ambiguity signals); accuracy reweights them by their share of the pool. Each tester rated different dishes (16–20 per source), so rater agreement is not measured.
 - **Pass bar**, per source, for means and stds each, fixed before any rating: overall accuracy ≥ 95% and every feature ≥ 85%.
-- **Revision.** The original plan (`a8050c9`) judged whole dishes, with the bar "reasonable ≥ 80% and unreasonable ≤ 5%". It was replaced on 2026-11-05, before any workbook was handed out, because a dish verdict hid which values were wrong. The [results README](https://github.com/snuhcs-course/swpp-2026-project-team-11/blob/main/feature_benchmark_results/2026-11-02-review/README.md) lists each version.
+- **Revision.** The original plan (`a8050c9`) judged whole dishes, all 127 cafeteria and 100 general, with the bar "reasonable ≥ 80% and unreasonable ≤ 5%". On 2026-11-05, before any workbook was handed out, it was replaced by the value-by-value review (`ab6cd1f`), because a dish verdict hid which values were wrong, and the sample was cut to the one above (`64e1890`) to lower the workload. The [results README](https://github.com/snuhcs-course/swpp-2026-project-team-11/blob/main/feature_benchmark_results/2026-11-02-review/README.md) lists each version.
 - **Collection (2026-11-06):** all 8 workbooks. Mingyu Lee overwrote values instead of marking them; every changed value was counted as X. Bonjae Ku's workbooks were pre-filled by Claude Code and then checked by Bonjae Ku, who kept all 5 marks, so anchoring on the AI's marks is possible.
 
 **Results** ([`report.md`](https://github.com/snuhcs-course/swpp-2026-project-team-11/blob/main/feature_benchmark_results/2026-11-02-review/report.md), `python manage.py report_feature_review --reviews …/*.xlsx`):
@@ -230,7 +230,7 @@ Owner: Bonjae Ku. Code and data: PR #48. Testers: Bonjae Ku, Shinseo Kim, Mingyu
 
 #### 3.1.2 Recommendation user study
 
-**Plan.** Each tester plays four rounds, one per situation (`in_menu`, `multiple`, `not_in_menu`, `close_alternative`) on the frozen 2026-11-02 menus. In each round the same real wish is played blind on the decision tree, the RL policy and the LLM engine; proposals are judged as the simulated user judges them, and each session is rated 1–5. Goal: first-pick acceptance ≥ 50% and 15% above the no-question and random baselines.
+**Plan.** Each tester plays four rounds, one per situation (`in_menu`, `multiple`, `not_in_menu`, `close_alternative`) on the frozen 2026-11-02 menus. In each round the same real wish is played blind on the decision tree, the RL policy and the LLM engine; proposals are judged as the simulated user judges them, and each session is rated 1–5. Goal: first-pick acceptance ≥ 50% and 15% above the no-question and random baselines, as points and as a ratio.
 
 **Status: not completed.** The tooling is in PR #48. One tester's 4 rounds (12 sessions) were recorded; no result is reported from them. Real-user evidence comes from the beta instead (3.6).
 
@@ -245,7 +245,7 @@ Owner: Bonjae Ku. Code: PR #50 (`question_engines/group/evaluation.py`, `benchma
 - **Ground truth:** a member's satisfaction at a restaurant is the best similarity to their target among the menus there they can eat. Regret per member is the gap between the best restaurant's group score and the chosen one's.
 - **Arms**, all on the same answers: `group` (this engine); `separate` (each member's own decision-tree session, ≤ 20 questions, combined by the same picks); `separate_matched` (separate sessions capped at the group's rounds); `most_menus` (the restaurant with the most menus).
 - **Members:** oracle (deterministic) and LLM (the engine benchmark's simulated user, told only the target's name; `openai:gpt-6-luna`, prompt `45d1d4125724`, default temperature).
-- **Pass criteria** (first pick, per situation): (1) group questions ≤ 50% of `separate`; (2) group regret − `separate` ≤ .02 per member; (3) group regret < `separate_matched`; (4) group regret < `most_menus`; (5) told-menu similarity > `most_menus`. Criteria 1–3 were committed before the first run (`1789bd2`), 4 and 5 before the second and third case freezes (`960368c`); all five predate the final cases.
+- **Pass criteria** (first pick, per situation): (1) group questions ≤ 50% of `separate`; (2) group regret − `separate` ≤ .02 per member; (3) group regret < `separate_matched`; (4) group regret < `most_menus`; (5) told-menu similarity > `most_menus`. Criteria 1–3 were committed before the first run (`1789bd2`, 11/10). Criterion 4 was added after that run, before the second case freeze (`eb70d4c`, 11/11), and criterion 5 before the third (`960368c`, 11/11), after earlier engine versions had been judged on earlier case sets. All five predate the final cases (`f3c7e07`) and run.
 - **Command** (from `backend/`, `DATABASE_URL` set to the database copy):
   ```bash
   python manage.py benchmark_group --date 2026-11-10 --dir ../engine_benchmark_results/group-2026-11-10-cafeteria-shared   # oracle
@@ -267,7 +267,7 @@ Owner: Bonjae Ku. Code: PR #50 (`question_engines/group/evaluation.py`, `benchma
 - **Cafeteria, criterion 1:** LLM members end their own sessions after about 7 questions while the group always asks 4 rounds, so the group uses 54–58% of the separate questions.
 - **General `similar`, criterion 2:** the group loses to separate sessions, more so in larger groups; one member's answers say nothing about the others' tastes.
 - With the same number of questions, the group is not significantly better than `separate_matched`.
-- Two benchmark bugs were fixed after review and the cafeteria reports replayed from cached answers; no verdict changed.
+- Two PR reviews found five benchmark faults; all were fixed and the reports replayed (cafeteria from cached answers, general with 8 new LLM questions); no verdict changed.
 - These results use the 33-feature v2 data. The rerun on v3 is in 3.5.
 
 ### 3.3 Personal RL policy `personal.53.1` (i4-P19)
@@ -327,7 +327,7 @@ The panel was also used to select the checkpoint, so these numbers are not an in
 
 ### 3.5 v3 engine benchmark (post-iteration, PR #88)
 
-Owner: Bonjae Ku. It measures the shipped personal and group modes on one real day of the 53-feature v3 data, and replaces the earlier simulated runs of the same tool (`engine_benchmark_results/2026-10-20/`, v2 data).
+Owner: Bonjae Ku. It measures the shipped personal and group modes on one real day of the 53-feature v3 data, and replaces the earlier simulated runs of the same tool (`engine_benchmark_results/2026-10-20/`, v2 data), where every first pick was below 50% (decision tree 40.0 / 31.7 / 26.7% and LLM 26.7 / 38.3 / 15.0% in `in_menu` / `multiple` / `close_alternative`).
 
 **Plan** ([`PLAN.md`](https://github.com/snuhcs-course/swpp-2026-project-team-11/blob/main/engine_benchmark_results/v3-2026-12-08/PLAN.md), committed with the scenarios and cases in `9542fd2` on 2026-12-10, before any session was played)
 - **Data:** the live server's database captured for 2026-12-08 lunch and dinner, every area and price level (lunch 513 candidates, dinner 499). Checksums are in the plan; the snapshot stays outside Git.
@@ -346,15 +346,17 @@ Owner: Bonjae Ku. It measures the shipped personal and group modes on one real d
   | P5 | Engine time per step | p95 ≤ 1,000 ms (every situation) |
 
 - **Default-engine rule:** switch the default to the decision tree if RL's first pick is significantly below it (paired 95% interval below 0) in 2 or more judged situations.
-- **Group:** Iteration 4's criteria 1–5 of 3.2, unchanged; LLM members give the verdict.
+- **Group:** Iteration 4's criteria 1–5 of 3.2, unchanged; LLM members give the verdict. Changed from 3.2: v3 data, every area as one pool, the five answers and blur, prompt `92061c13844e` (was `45d1d4125724`).
 - **Validity gate:** every planned session played, 0 engine errors, ≤ 1% simulated-user errors.
+- **Runs before the freeze:** one oracle trial on other cases (seed 20261208) tested the new group code, and its results were seen. Review notes were appended to the plan after the run; no threshold, scenario or case changed.
 - **Command** (from `backend/`, `DATABASE_URL` set to a local copy of the snapshot, `METCHU_SIMULATOR_MODEL=openai:gpt-6-luna`):
   ```bash
   python manage.py run_engine_benchmark --name v3-2026-12-08 --date 2026-12-08 --meal LU --meal DN \
     --area campus --area snu_station --area nakseongdae \
     --counts in_menu:50,multiple:50,not_in_menu:50,close_alternative:50 --seed 20261210 --repeats 3
   python manage.py benchmark_group --date 2026-12-08 --meal LU --area campus --area snu_station \
-    --area nakseongdae --dir ../engine_benchmark_results/group-v3-2026-12-08 --simulator llm
+    --area nakseongdae --dir ../engine_benchmark_results/group-v3-2026-12-08 --simulator oracle --timeouts
+  python manage.py benchmark_group …  --simulator llm                                          # LLM members
   ```
 
 **Personal results** (run 2026-12-10; [`report.md`](https://github.com/snuhcs-course/swpp-2026-project-team-11/blob/main/engine_benchmark_results/v3-2026-12-08/report.md)). The run is valid: 1,200 of 1,200 sessions, 0 engine and 0 simulated-user errors.
@@ -384,7 +386,7 @@ Owner: Bonjae Ku. It measures the shipped personal and group modes on one real d
 - Criterion 1 passes everywhere: the group asks 37–40% of the separate questions.
 - `similar` misses narrowly: regret .0201 above `separate` (limit .02) and .001 above `separate_matched`.
 - In `conflict` the shared question beats `separate_matched` significantly, which no Iteration 4 run did.
-- In nearly every group with high regret, a member's wanted menu was not among their 5 likeliest: the shared questions did not learn that member's taste.
+- In all but one of the groups with regret above .02 (32, 26 and 21 of 48), a member's wanted menu was not among their 5 likeliest: the shared questions did not learn that member's taste.
 
 ### 3.6 AI quality with beta users
 
@@ -425,8 +427,8 @@ Totals: tester 1 55 accepted, 2 rejected, 4 not tested; tester 2 60 accepted, 1 
 
 **Main decisions on the feedback** (full analysis: [[UAT Analysis – Iteration 4]]):
 - The all-19-allergens failure was expected behavior: no fish except mackerel is a labelled allergen, so a raw-fish menu carries no tag. The step was rewritten for cycle 2.
-- Near-identical restaurant menus → grouped into 267 dish types (PR #60). "Don't suggest" felt like "Find another" → removed (PR #55). Only the host chose the restaurant → voting and "Find other places" (PRs #56, #58).
-- The host leaving closed the room → host handoff in Iteration 5 (PR #66); the 15-second round → adjustable (PR #67).
+- Near-identical restaurant menus were grouped into 267 dish types (PR #60). "Don't suggest" felt like "Find another" and was removed (PR #55). Only the host chose the restaurant, so voting and "Find other places" were added (PRs #56, #58).
+- The host leaving closed the room, so Iteration 5 added host handoff (PR #66); the 15-second round became adjustable (PR #67).
 
 ### 4.3 Results, cycle 2 (2026-11-23)
 
@@ -444,7 +446,8 @@ Two students from other teams and the TA, on the end-of-Iteration 4 app (`main` 
 A = accepted, R = rejected, NT = not tested. Totals: 79 accepted, 3 rejected, 20 not tested of 102. Mean satisfaction: tester 1 4.13, tester 2 4.50, TA 4.88. Each step's scenario and acceptance criterion is in the sheet; the criteria per requirement are summarized in [[UAT Analysis – Iteration 5]].
 
 - The core solo flow passed for everyone; voting and "Find other places" passed in their first UAT.
-- **The two allergy rejections were not app defects.** Rechecked after the beta: neither case reproduced; both came from the tester's allergy settings, not from the app. ([[UAT Analysis – Iteration 5]], Section 3).
+- **The two allergy rejections were not app defects.** Rechecked after the beta, neither reproduced; both came from the tester's allergy settings ([[UAT Analysis – Iteration 5]], Section 3).
+- Each rejected step, the feedback and the deviations: [[UAT Analysis – Iteration 5]].
 - Changed in Iteration 5 after this session: host handoff (PR #66), adjustable round time (PR #67), places by area (PRs #70, #72), labelled place buttons and the user's own vote shown (PR #77).
 
 ## 5. Heuristic Evaluation
@@ -459,7 +462,7 @@ In the Week 10 class, a Team 6 member, the TA, and members of Teams 16, 1 and 5 
 | 4 | Users lose track of the current state (2) | Teams 6, 5 | The start sentence also reads the price range (i4-A23); group questions show "Question n · up to N"; the home screen has the wordmark (PR #77) | How many questions remain |
 | 5 | The engine choice is not explained (2) | Team 6 | Settings offers two styles explained in one line each instead of engine names: Default ("We ask a few more questions…") and Quick picks ("We show a suggestion after fewer questions") (PR #89) | — |
 
-Cosmetic issues from one evaluator each: price range (done, PR #59), several places (done, PRs #70, #72); the breakfast label after breakfast time, the recommended dish first in the menu, a "None" allergy option, opening hours and question images remain open.
+Cosmetic issues from one evaluator each: price range (done, PR #59), a target location with a radius (now several areas, PRs #70, #72); the breakfast label after breakfast time, the recommended dish first in the menu, a "None" allergy option, opening hours and question images remain open.
 
 ## 6. Alpha & Beta Testing
 
@@ -532,7 +535,7 @@ The beta plan, with objectives, metrics, thresholds and bug handling, is [[Beta 
 
 **What testers liked.** The UI was easy to follow, and the mascot was liked (T3, T4). Allergens were avoided. "Recommend now" suits people who decide on a whim (T1). The app finds unexpected dishes (T4).
 
-**Fixed before the beta: none.** The beta build (`c36c72b`) was merged the evening of the alpha, and the beta plan's thresholds stayed unchanged. After the beta only the reason's Korean wording changed (#85, related to issue 9). Issues 1, 10 and 11 (specialty restaurants first) came up again in the beta (6.4, items 9, 3 and 6); the rest remain open as minor or cosmetic.
+**Fixed before the beta: none.** The beta build (`c36c72b`) was merged the evening of the alpha, and the beta plan's thresholds stayed unchanged. Of these issues, only issue 9 was addressed after the beta: #85 fixed the reason's Korean wording, though not its sameness. Issues 1, 10 and 11 (specialty restaurants first) came up again in the beta (6.4, items 9, 3 and 6); the rest remain open as minor or cosmetic.
 
 ### 6.3 Telemetry
 
@@ -563,10 +566,10 @@ What the app and server record, how each metric is calculated, and the privacy r
 
 - **Build under test:** the ONE Store build, version 1.1 (versionCode 2), from PR #82 (`c36c72b`), with the same APK on Google Drive.
 - **Testing period:** 2026-12-07 – 12-11, on testers' own phones, without help from the team.
-- **Participants:** four testers reported in the team's testing channel (B1–B4); 11 users had an app session in Firebase Analytics.
-- **Quantitative summary** (details in the [[Release Readiness Report]], Section 2): 0 crashes and 0 ANRs; p90 response time 392 ms; ≈ 8% of requests got no reply, almost all on one day (fails < 2%); 17 of 19 solo sessions reached a proposal, after a median of 5 questions and 19 s; completion 12% (fails ≥ 50%); 4 rooms created, none started.
+- **Participants:** four testers reported in the team's testing channel (B1–B4); 11 users, team members included, had an app session in Firebase Analytics. The number of out-of-class testers was not recorded (plan: 5).
+- **Quantitative summary** (details in the [[Release Readiness Report]], Section 2): 0 crashes and 0 ANRs; p90 response time 392 ms; ≈ 8% of requests got no reply, about 160 of 213 on 12/8 and the rest on 12/12 (against < 2% ❌); 17 of 19 solo sessions reached a proposal, after a median of 5 questions and 19 s; completion 12% (against ≥ 50% ❌); 4 rooms created, none started.
 
-**Feedback and triage.** The final build is `main` at `e1844f1`. Items 1, 2, 7 and 12 were addressed after the beta (PRs #84, #83, #85, #87).
+**Feedback and triage.** Reports were triaged in the testing channel rather than in GitHub Issues; no survey results (ratings) were collected. The final build is `main` at `e1844f1`. Items 1, 2, 7 and 12 were addressed after the beta ([#84](https://github.com/snuhcs-course/swpp-2026-project-team-11/pull/84), [#83](https://github.com/snuhcs-course/swpp-2026-project-team-11/pull/83), [#85](https://github.com/snuhcs-course/swpp-2026-project-team-11/pull/85), [#87](https://github.com/snuhcs-course/swpp-2026-project-team-11/pull/87)); the engines were compared in [#88](https://github.com/snuhcs-course/swpp-2026-project-team-11/pull/88) and the default changed in [#89](https://github.com/snuhcs-course/swpp-2026-project-team-11/pull/89).
 
 | # | Feedback (tester) | Severity | Status in the final build |
 |---|---|---|---|

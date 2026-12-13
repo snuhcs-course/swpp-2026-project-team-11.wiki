@@ -63,7 +63,7 @@ Key story 6 (personalization) of Requirements & Specifications 5.1 is not in the
 ## 5. Deviations and limits
 
 - **Two testers.** Each step has at most two results, and tester 2 rated only the steps they commented on.
-- **The per-session measures planned in Testing Documentation 4.2 were not collected:** questions asked, time to decision, proposals until accepted, and the three 1–5 ratings. The sheet recorded pass/fail and one optional rating per step instead.
+- **The per-session measures planned in Testing Documentation 4.1 were not collected:** questions asked, time to decision, proposals until accepted, and the three 1–5 ratings. The sheet recorded pass/fail and one optional rating per step instead.
 - **Nearby restaurants:** the key story's criterion ("within 7 questions; within 600 m of 서울대입구역 or 500 m of 낙성대역") was checked only as "at least one listed place is near the stations". The question count and the distances were not recorded.
 - **Find another / undo** was run with the ban links that Iteration 4 later removed (PR #55), and "Start over" was covered by Home and Resume.
 - **Results describe the 11/16 build.** The fixes in Section 4 have not been retested.

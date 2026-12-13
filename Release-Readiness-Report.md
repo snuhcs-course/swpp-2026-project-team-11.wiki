@@ -14,25 +14,25 @@ This report evaluates the beta build against the [[Beta Testing Plan]] and the e
 
 - **Beta period:** 2026-12-07 – 12-11, on testers' own phones.
 - **Testers:** 4 in-class testers left feedback in the course's `#testing-team11` channel (B1–B4). The number of external (out-of-class) testers was not recorded; the plan targeted 5. Firebase saw 11 users with an app session in release builds, team members included.
-- The telemetry and feedback below come from the beta build; Section 4 gives the regression evidence that carries them to the final build.
+- Telemetry and feedback come from the beta build (`c36c72b`); Section 4 lists what changed since and how the final build was tested.
 
 | Area | Result |
 |---|---|
 | Stability (O4) | **Pass.** 0 crashes, 0 ANRs, crash-free users 100% |
 | Response time | **Pass.** p50 124 ms, p90 392 ms over all requests (course: < 500 ms) |
 | Request errors (O4) | **Fail.** ≈ 8% of requests got no reply, against < 2%. Almost all fell on one day (12/8) |
-| Short conversation (O1, O2) | **Pass.** 89% of solo sessions reached a proposal; median 5 questions and 19 s; no question lost more than 11% of sessions |
+| Short conversation (O1, O2) | **Pass.** 89% of solo sessions reached a proposal; median 5 questions and 19 s; drop-off at most 11% at any step |
 | Acting on the proposal (O1) | **Fail.** 12% of sessions that reached a proposal opened directions or saved the restaurant, against ≥ 50% |
 | Group mode (O3) | **Not measured.** 4 rooms were created and none was started |
 | AI quality (plan 4.1) | Mixed: efficiency and drop-off pass; completion fails; LLM-written reasons in ≥ 94% of requests; the reason survey has no results |
 
-**Release decision: Conditional Go, as a limited release.** Ship `e1844f1` as the course's final build and keep it available to the current closed audience (the ONE Store listing and the APK link). Do not promote it as a general release until the conditions in Section 5 are met.
-- **Ready:** the build is stable and fast, the solo conversation works for real users, and every beta defect that broke a task is fixed and covered by tests.
+**Release decision: Conditional Go, as a limited release.** Ship `e1844f1` as the course's final build through the APK link, for the current closed audience. The ONE Store listing keeps the beta build until versionCode 3 is uploaded (action 6). Do not promote it as a general release until the conditions in Section 5 are met.
+- **Ready:** the build is stable and fast, the solo conversation works for real users, and every tester-reported defect that broke a task is fixed and covered by tests.
 - **Not ready:** two beta criteria failed and group mode has no beta evidence. The request failures point to the team server and its tunnel, not the app. The low completion may partly reflect the metric: most sessions ended with the app going to the background, which can mean the user simply went to eat.
 
 **Main risks**
 - **Server availability:** one team machine behind a free tunnel.
-- **New default engine:** the final build asks with the decision tree, which beta users did not use. In simulation it needs a median of 9–11 questions, above the plan's 8.
+- **New default engine:** the final build uses the decision tree by default, which beta users did not use. In simulation it needs a median of 9–11 questions, above the plan's 8.
 - **Group mode:** not validated with real users.
 
 ## 2. Quantitative Telemetry Analysis
@@ -48,8 +48,9 @@ This report evaluates the beta build against the [[Beta Testing Plan]] and the e
 
 - **Engine during the beta:** RL was the default. The final build uses the decision tree by default (PR #89), so the solo figures describe RL.
 - **Windows:** the server log is cut exactly to the beta (KST). The Firebase console only offers fixed ranges, so its windows run one or two days longer; figures are not adjusted.
+- **Definitions** are those of the [Beta Testing Plan, 3.2](Beta-Testing-Plan#32-metrics). Deviations: latency is over all requests, not per endpoint (2.4); the error rate also counts failed requests in its denominator (2.4); "find another" is counted on sessions that left a proposal (3.2).
 - **Who is counted:** only release builds report to Firebase ([Beta Testing Plan, 3.1](Beta-Testing-Plan#31-sources)). Team members using the store build are counted with the testers.
-- **Sample size:** 19 solo sessions on the server; in Analytics, 11 users with an app session, 6 who started a solo recommendation and 2 who created a room. Every rate below is a signal, not a measurement.
+- **Sample size:** 19 solo sessions on the server; in Analytics, 11 users with an app session, 6 who started a solo recommendation and 2 who created a room. With samples this small the rates are indicative only: one session moves a solo rate by about 5 points.
 
 **Evidence.** Console exports and captures are attached as recorded:
 - Crashlytics: [crashes, 7 days](https://raw.githubusercontent.com/wiki/snuhcs-course/swpp-2026-project-team-11/assets/beta-telemetry/crashlytics-crashes-7d.png) · [ANRs, 7 days](https://raw.githubusercontent.com/wiki/snuhcs-course/swpp-2026-project-team-11/assets/beta-telemetry/crashlytics-anr-7d.png) · [30 days](https://raw.githubusercontent.com/wiki/snuhcs-course/swpp-2026-project-team-11/assets/beta-telemetry/crashlytics-30d.png) · [all issues, 30 days, no filter](https://raw.githubusercontent.com/wiki/snuhcs-course/swpp-2026-project-team-11/assets/beta-telemetry/crashlytics-30d-all-issues.png)
@@ -66,7 +67,7 @@ This report evaluates the beta build against the [[Beta Testing Plan]] and the e
 | ANR rate | < 1% / < 1% | **0 ANRs** (0%) | Pass |
 | Crash reports | – / crash-free users ≥ 99% | **0 crashes, 0 non-fatal reports**; crash-free users **100%** | Pass |
 | Response time | < 500 ms / p90 ≤ 3 s per endpoint | **p50 124 ms, p90 392 ms** over all requests (≈ 2,500 traced) | Pass (aggregate only, see 2.4) |
-| Usage per feature | – | 26 feature events (Figure 1) | Reported |
+| Usage per feature | – | Counts for all 26 feature events; 18 were used (Figure 1) | Reported |
 | App-specific | at least one | Solo conversation length, drop-off, completion, room completion, reason failures (2.6) | Reported |
 
 **Beta Testing Plan objectives** (the AI quality criteria are in 3.2)
@@ -94,7 +95,7 @@ This report evaluates the beta build against the [[Beta Testing Plan]] and the e
 
 - **Response time:** over ≈ 2,500 traced requests, **p50 124 ms and p90 392 ms**, with 99.89% of responses successful, inside the course's 500 ms and the plan's 3 s. The daily p50 rose to about 0.85 s on 12/8–12/9 and stayed near 120 ms otherwise. App start: p50 60 ms, p90 81 ms.
 - **No per-endpoint figures:** custom URL patterns were not set up before the beta, so Firebase grouped every request into one pattern. The aggregate mixes cheap room polls with engine steps, so engine steps alone may be slower.
-- **Requests with no reply:** the app logs `request_failed` when a request times out or has no network. There were **213** in 12/7 – 12/12, from 4 users, which gives an error rate of (213 + 3) ÷ (≈ 2,500 + 213) ≈ **8%** (7.7–8.1% with the console's rounding), against < 2%.
+- **Requests with no reply:** the app logs `request_failed` when a request times out or has no network. There were **213** in 12/7 – 12/12, from 4 users, which gives an error rate of (213 + 3 failed traces) ÷ (≈ 2,500 + 213) ≈ **8%** (7.8–8.1% with the console's rounding), against < 2%. The plan divides by traced requests only (≈ 8.6%); failed requests have no trace, so we add them to the denominator. The criterion fails either way.
   - About 160 fell on 12/8, the day of the slow period, and about 50 on 12/12, after the beta; no other day had any.
   - The server answered 99.89% of the requests that reached it, which points to an outage of the tunnel or the team server on 12/8 rather than a steady error rate. The server's logs for that day were not checked.
 
@@ -104,9 +105,9 @@ This report evaluates the beta build against the [[Beta Testing Plan]] and the e
 
 *Figure 1. Count of each feature event, and distinct users, 12/7 – 12/12.*
 
-- **Solo mode carried the beta:** 32 solo starts and 222 answers from 6 users. "Start over" (24) is common; resuming a session (3) and revisiting a question (0) are rare.
+- **Solo mode carried the beta:** 32 solo starts and 222 answers from 6 users. Leaving for Home (`solo_home`, 24) is common; resuming a session (3) and revisiting a question (0) are rare.
 - **Result screen:** menus opened 8 times, directions and bookmarks twice each, the map 0 times.
-- **Group mode was barely used:** 4 rooms created on the server (3 in Analytics) and 8 joins, but no room was started; all ended in the lobby.
+- **Group mode was barely used:** 4 rooms were created in the beta window (3 in Analytics) and none was started; all ended in the lobby. The 8 `room_answer` events and 1 vote in Figure 1 come from rooms started on 12/12, after the server's window.
 - **Accounts:** 1 sign-up, 1 log-in, 2 Google sign-ins.
 - Analytics counts 32 `solo_start` events against the server's 19 sessions; most of the gap is 12/12, inside the Analytics window but outside the server's.
 
@@ -121,9 +122,9 @@ This report evaluates the beta build against the [[Beta Testing Plan]] and the e
 *Figure 3. Number of solo sessions still on a question after k answers. Sessions continue past the first proposal when the user asks for another dish.*
 
 - **Short conversations:** 17 of 19 sessions reached a proposal, after a median of 5 questions and 19.1 s. Testers took a median of 1–4 s per answer.
-- **Low drop-off:** 2 sessions ended on the first question and 1 on the second; no other question with 10 or more views lost anyone.
+- **Low drop-off:** 2 sessions ended on the first question and 1 on the second; no later step seen by at least 10 sessions lost anyone. By question, the most-shown were q:korean (1 of 17 ended, 6%) and q:chewy (1 of 14, 7%).
 - **"Recommend now"** was used in 4 sessions, after a median of 3.5 answers.
-- **Completion is the weak point:** only 2 of 17 sessions with a proposal went on to directions or a bookmark. 11 ended on a proposal without asking for another dish. Sessions ended with the app going to the background 10 times, returned to Home 6, accepted 2, no signal 1. The log cannot tell a satisfied user who walked to a cafeteria they knew from one who gave up.
+- **Completion is the weak point:** only 2 of 17 sessions with a proposal (2 of all 19 started) went on to directions or a bookmark. 11 ended on a proposal without accepting it, after a median of 0 "find another" presses. How sessions ended: app sent to the background 10, back to Home 6, accepted 2, no signal 1. The log cannot tell a satisfied user who walked to a cafeteria they knew from one who gave up.
 - **Group mode (O3):** no room was started in the beta window, so it has no data. After the beta (12/12 – 12/13) 3 rooms were started and 1 decided; they are not used for the verdict.
 
 ### 2.7 Limitations
@@ -132,6 +133,18 @@ This report evaluates the beta build against the [[Beta Testing Plan]] and the e
 - **Missing measurements:** no per-endpoint latency (no URL patterns), no count of reason requests (no HTTP access log on the server), no survey results.
 - **Two unclassified `app_exception` events** (2.3).
 - **Windows differ** by one or two days between Firebase and the server log.
+- **Short window:** five days, one of them (12/8) dominated by an outage.
+- **Not done:** the plan's comparison of real answer distributions with the simulator's assumptions (plan 4.3).
+
+### 2.8 Unplanned findings
+
+These were not among the planned measurements:
+- request failures concentrated on one day (12/8), and the missing per-endpoint URL patterns (2.4);
+- 2 `app_exception` events that never reached Crashlytics (2.3);
+- "app sent to the background" as the most common way a session ended (2.6);
+- 4 rooms created and none started (2.5);
+- a room everyone had left could still be joined, found by the team ([#86](https://github.com/snuhcs-course/swpp-2026-project-team-11/pull/86));
+- candidate-data problems reported by testers B2 and B3 (3.2).
 
 ## 3. App-Specific AI Quality Evaluation
 
@@ -152,21 +165,22 @@ The thresholds below were fixed before the beta ([Beta Testing Plan, 4.1](Beta-T
 | Feature | Dimension | Measure | Threshold | Result |
 |---|---|---|---|---|
 | Personal policy | Efficiency | Median questions to the first proposal | ≤ 8 | **5** ✅ |
-| Personal policy | Question quality | No question with drop > 15% (≥ 10 views) | Pass / fail | **Pass** (max 11%) ✅ |
-| Personal policy | Proposal ranking | Median "find another" before leaving a proposal | ≤ 2 | **0** ✅ |
+| Personal policy | Question quality | No question with drop > 15% (≥ 10 views) | Pass / fail | **Pass**: q:korean 6% (17 shown), q:chewy 7% (14); q:nutty and q:rice 25%, but shown only 4 times each ✅ |
+| Personal policy | Proposal ranking | Median "find another" presses before completion | ≤ 2 | **0** over the 11 sessions that left a proposal (substitute: only 2 sessions completed) ✅ |
 | Personal policy | Proposal quality | Completion among sessions that reached a proposal | ≥ 50% | **12%** (2 of 17) ❌ |
 | Group engine | Decision quality | Room completion; agreeing members | ≥ 60%; median ≥ 50% | No room was started: not measured |
 | Reason | Availability | Requests whose LLM attempts all failed | ≤ 10% | **≤ 6%** (1 of at least 17) ✅ |
 | Reason | Perceived relevance | Survey, "The reason matched my answers" | Mean ≥ 3.5 | No survey results were available: not measured |
 
-- **Engine split:** the plan reports the decision tree only with at least 10 sessions; it could only be picked in the Developer menu and the server report does not split by engine, so all figures are treated as RL's.
+- **Engine split:** all figures are RL's (2.1); the decision tree could only be picked in the Developer menu, short of the plan's 10 sessions.
 - **Reasons:** 3 LLM attempts failed, all on 12/9; one request fell back to the template, so the user still saw a reason. The bound of 6% assumes at least one reason request per session that reached a proposal.
-- **Failure modes reported by testers:** questions that "feel similar every time" (B1); two broth questions that read as duplicates though they are distinct features (B2); a garbled Korean reason, because the model got English trait keys (B3, fixed in #85; live wording not re-checked, as that is a paid call).
+- **Failure modes reported by testers:** questions that "feel similar every time" (B1); two broth questions that read as duplicates though they are distinct features (B2); a garbled Korean reason, because the model got English trait keys (B3, fixed in #85).
+- **Successes:** testers liked the idea and the small UI details; B3 used the app regularly and B2 would use it once released ([[Testing Documentation]] §6.4). In the alpha, testers liked "Recommend now" and the unexpected dishes it found (§6.2).
 - **Candidate data, not the engines:** a lunch-special menu shown for dinner (B2), and an oden bar ranked above chicken restaurants for 양념치킨 (B3).
 
 ### 3.3 Offline benchmark (simulated users, v3, 2026-12-08, #88)
 
-200 scenarios × 2 engines × 3 repeats = 1,200 sessions on the live 12/08 menus; 0 engine and 0 simulated-user errors. Criteria P1–P5 were frozen before the run. Full plan and results: [[Testing Documentation]] §3.5.
+200 scenarios × 2 engines × 3 repeats = 1,200 sessions on the live 12/08 menus; 0 engine and 0 simulated-user errors. Criteria P1–P5 were frozen before the run. P2 (exact first pick ≥ 15 points above the baselines) failed in every row and is left out of the table; `not_in_menu` is reported, not judged. Full plan and results: [[Testing Documentation]] §3.5.
 
 | Situation | Engine | P1 first pick ≥ 50% | P3 median questions ≤ 8 | P4 success ≥ 70% | P5 step p95 ≤ 1 s |
 |---|---|---|---|---|---|
@@ -179,7 +193,7 @@ The thresholds below were fixed before the beta ([Beta Testing Plan, 4.1](Beta-T
 
 - **Neither engine meets the acceptance criteria in any judged situation.** RL reaches a proposal with about 30% fewer questions and is the only engine within 8; the decision tree's first pick is significantly better in `in_menu` (+18.7 points) and `close_alternative` (+9.3). The default-engine rule fixed before the run therefore chose the decision tree, which #89 shipped; RL stays as "Quick picks".
 - **Why proposals fail:** mostly a wrong belief after an uncertain answer. With fully certain users, the decision tree's first pick in `in_menu` is 70.6%.
-- **Group engine:** asks 20 questions per group against 50–54 for separate sessions, and meets the Iteration 4 criteria in 4 of 6 member-type × situation cells. `similar` misses with LLM members by .0001 and .001; `conflict` misses with oracle members.
+- **Group engine:** asks 20 questions per group against 50–54 for separate sessions, and meets the Iteration 4 criteria in 4 of 6 member-type × situation cells. With LLM members, `similar` misses criterion 2 by .0001 and criterion 3 by .001 (regret per member); with oracle members, `conflict` misses criterion 4.
 
 ### 3.4 Assessment
 
@@ -195,39 +209,41 @@ Severity follows the [Beta Testing Plan, 5.3](Beta-Testing-Plan#53-severity-and-
 
 | Defect | Found by | Severity | Status in `e1844f1` | Regression evidence |
 |---|---|---|---|---|
-| A member who closed the app during a room could not get back in | Tester B1 | major | **Fixed (#83).** An explicit Leave stays final, by design | 6 new `GroupViewModelTest` cases. A review follow-up keeps a decided or stale room from being entered, with 2 tests that fail without it |
-| An invite could not open the app | Tester B1 | minor | **Fixed (#84)** | `EntryTest` case. On a phone (12/9), a real KakaoTalk invite sent from an upload-key build opened the join screen with the code |
-| Garbled trait words in Korean reasons | Tester B3; the team | minor | **Fixed (#85)** | Tests check the Korean prompt's trait words and questions. Live wording not re-checked (paid call) |
-| A room everyone had left could still be joined | The team (12/9) | major | **Fixed (#86)** | `test_nobody_joins_a_room_everyone_has_left` fails without the fix |
-| The group result's title sat 20 dp left of centre | Tester B1 (screenshot) | cosmetic | **Fixed (#87)** | `MapBarLayoutTest` fails without the fix; 110 instrumented tests passed on the PR |
+| A member who closed the app during a room could not get back in | Tester B1 | major | **Fixed ([#83](https://github.com/snuhcs-course/swpp-2026-project-team-11/pull/83))** for a member who closed the app. A member who pressed Leave still cannot rejoin, by design | 6 new `GroupViewModelTest` cases, and 2 more for a decided or stale room after review |
+| An invite could not open the app | Tester B1 | minor | **Fixed ([#84](https://github.com/snuhcs-course/swpp-2026-project-team-11/pull/84))** | `EntryTest` case. On a phone (12/9), a real KakaoTalk invite sent from an upload-key build opened the join screen with the code |
+| Garbled trait words in Korean reasons | Tester B3; the team | minor | **Fixed ([#85](https://github.com/snuhcs-course/swpp-2026-project-team-11/pull/85))** | Tests check the Korean prompt's trait words and questions. Live wording not re-checked (paid call) |
+| A room everyone had left could still be joined | The team (12/9) | major | **Fixed ([#86](https://github.com/snuhcs-course/swpp-2026-project-team-11/pull/86))** | `test_nobody_joins_a_room_everyone_has_left` fails without the fix |
+| The group result's title sat 20 dp left of centre | Tester B1 (screenshot) | cosmetic | **Fixed ([#87](https://github.com/snuhcs-course/swpp-2026-project-team-11/pull/87))** | `MapBarLayoutTest` fails without the fix; 110 instrumented tests passed on the PR |
 | Requests with no reply, ≈ 160 on 12/8 | Telemetry | major | **Open.** The app is unchanged; the cause is on the server or tunnel side and was not traced | – |
 | 2 `app_exception` events on 12/7 with no Crashlytics report | Telemetry | unknown | **Open.** Cannot be classified | – |
-| A lunch-special menu shown for dinner | Tester B2 | minor | Open, not investigated | – |
+| A lunch-special menu shown for dinner | Tester B2 | minor: one menu row, with the correct menus shown beside it | Open, not investigated | – |
+| Alpha (11/30): 10 issues, 8 minor and 2 cosmetic (an unlabelled "+", progress, near-identical menus, …) | Testers T1–T4 | minor, cosmetic | Open or by design; none fixed before the beta ([[Testing Documentation]] §6.2) | – |
 | An oden bar ranked above chicken restaurants for 양념치킨 | Tester B3 | minor | Open | – |
 | Two broth questions read as duplicates | Tester B2 | minor | Open (wording) | – |
 | All-19-allergen boundary: 생선구이 with mackerel chosen; 꽃게탕 in a room with crab chosen (member not recorded) | UAT cycle 2 (11/23) | – | **Not a defect.** Rechecked after the beta: neither case reproduced; both came from the tester's allergy settings | Recheck by the team |
 
 - **No critical defect was confirmed:** no crash, no ANR, and no allergen reported in an alpha or beta proposal. The two UAT cycle 2 allergy rejections turned out to be a tester's settings error.
-- **Every beta defect that blocked a task is fixed.** Of the open items, one is major (the 12/8 outage) and one cannot be classified yet (the `app_exception` events).
-- **Process gap:** the plan said every report would be copied into GitHub Issues with a severity label. Instead, reports were triaged in the testing channel and recorded in Testing Documentation §6.4, and each fix PR names the report it fixes.
+- **Every tester-reported defect that blocked a task is fixed.** Of the open items, one is major (the 12/8 outage) and one cannot be classified yet (the `app_exception` events).
+- **Release blockers:** none for the limited release. For a general release, the open major defect (request failures) blocks.
+- **Process gap:** the plan said every report would be copied into GitHub Issues with a severity label. Instead, reports were triaged in the testing channel and recorded in Testing Documentation §6.4, and each fix PR names the report it fixes. Every fix PR was approved by a second member; no reporter confirmed a fix in a shipped build, because the store build was not updated.
 
 ### 4.2 Regression evidence on the final build
 
 | Suite | Commit | Result |
 |---|---|---|
-| Backend (`pytest backend`) | `e1844f1` | **843 passed, 0 failed** (+175 subtests); macOS, Python 3.13.17, PyTorch 2.14 CPU, 2026-12-13. An earlier Windows run failed one test that cannot delete a CSV it still holds open (WinError 32), an environment issue |
+| Backend (`pytest backend`) | `e1844f1` | **843 passed, 0 failed** (+175 subtests); macOS, Python 3.13.17, PyTorch 2.14 CPU, 2026-12-13. An earlier Windows run hit a file-lock error in one test (WinError 32), not a code defect |
 | Android JVM (`testDebugUnitTest`) | `e1844f1` | **295 passed, 0 failed** (JDK 21, 2026-12-13) |
 | Android on device (`connectedDebugAndroidTest`) | `82cdde3` (#87), 12/9 | 110 passed, 0 failed |
 | Android on device, focused | `44a458c` (#89) | 8 recommendation-style tests passed (author's run) |
 | Release build | `e1844f1` | Built, signed with the upload key and checked: package, version, Firebase configuration and the KakaoTalk scheme are present |
 
-- **Fixes carry their own tests:** each beta fix that could be reproduced in a test has one that fails without the fix (#83 follow-up, #86, #87). #84 was also checked on a phone: a real KakaoTalk invite opened the join screen with the code.
+- **Fixes carry their own tests:** #86 and #87 add a test shown to fail without the fix; #83, #84 (`EntryTest`) and #85 add tests for the new behaviour. #84 was also checked on a phone: a real KakaoTalk invite opened the join screen with the code.
 - **Coverage** was last measured on `c36c72b`, the beta build: server 95%; Android View 83.6%, Model 85.8%, ViewModels 84.8–89.7% ([[Testing Documentation]] §2.2). It was not re-measured on `e1844f1`.
 - **AI module tests:** [[Testing Documentation]] §3 (summary table at its top).
 
 ### 4.3 Test readiness
 
-- **Not run on the final commit:** the full on-device suite. Its last full run was before #84 and #89 changed the main activity and Settings.
+- **Not run on the final commit:** the full on-device suite. Its last full run was before #83, #84 and #89 changed room resume, the main activity and Settings.
 - **Known coverage gaps:** `rl/benchmark.py` has no test (RL engine 88.2%); `FirebaseTelemetry` and `GoogleSignIn` are checked only on devices.
 - **Never used by testers:** the final default engine (the decision tree) and Group Mode beyond the lobby.
 
@@ -243,7 +259,10 @@ Severity follows the [Beta Testing Plan, 5.3](Beta-Testing-Plan#53-severity-and-
 | Proposal quality | Not ready | 12% completion in the beta; acceptance criteria failed in the benchmark |
 | Group mode | Not validated | No room started in the beta; the benchmark meets 4 of 6 cells |
 | Server operations | Not ready | ≈ 8% of requests got no reply, almost all on one day; one machine behind a free tunnel |
-| Store release | Partly ready | ONE Store has 1.1 without KakaoTalk invites; recipients need a store update (versionCode 3 with the Kakao key) to open an invite |
+| Store release | Partly ready | ONE Store has 1.1 without KakaoTalk invites; recipients need a store update (versionCode 3 with the Kakao key) to open an invite. The final APK has the same version (1.1, versionCode 2) as the beta store build, so the two cannot be told apart by version |
+| Core functionality | Ready, with a gap | Key stories 1–5 are implemented and passed the UAT; key story 6 (personalization) was not implemented |
+| Usability | Ready | Alpha SUS mean 81.3 ([[Testing Documentation]] §6.2) |
+| Privacy and security | Partly ready | Telemetry collects no names, typed text or location ([Beta Testing Plan, 3.3](Beta-Testing-Plan#33-privacy-and-consent)). The session API needs no account, so anyone with the server address can use it, including the LLM quota for reasons |
 | Allergen safety | Ready | No allergen reported in the alpha or beta; unknown tags are excluded. The two UAT cycle 2 rejections were a tester's settings error |
 
 **Assessment:** the app is ready as the course's final build and for a small closed audience, not for a general release. The blockers are operational availability, proposal quality, and validation of the new default engine and of group mode, not crashes or app performance.
