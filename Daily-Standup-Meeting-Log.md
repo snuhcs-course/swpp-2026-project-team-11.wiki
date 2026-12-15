@@ -1,3 +1,46 @@
+# Iteration 5
+
+## 2026-12-04 (Iteration 5 review)
+
+Iteration 5 review meeting.
+
+- Done: Group Mode UX (going back to earlier restaurants, agree list, final result popup, host handover, adjustable round time, test bots), bookmarks and history per account, areas and price ranges instead of the phone's location, NAVER Maps, the mascot redesign and app icon, the five-answer RL policy, and telemetry (session exits, group rooms, Firebase). ONE Store listing registered on 12/2. All Iteration 5 PRs are merged.
+- On hold: moving the server to the course's CPU server.
+- UAT cycle 2 (11/23): 79 of 102 step results accepted, 3 rejected; see the [UAT analysis](UAT-Analysis-–-Iteration-5).
+- Alpha (11/30, 4 testers): no crash, no allergen in any proposal, mean SUS 81.3. Minor issues: testers looked for "Nearby", which areas replaced; the "+" for "Find another" has no label; progress does not show how many questions remain. The beta plan stays unchanged.
+- Metrics: 53 tasks done of 35 planned (TM 1.51), mostly added work; PHM 0.48.
+- Updated the requirements, design and testing documents.
+- Next: beta testing 12/7–12/11, then the final release and presentation (12/14).
+
+## 2026-11-29
+
+The team reviewed and merged the remaining Iteration 5 PRs before the alpha.
+
+- Merged: mascot UI and app icon, Group Mode UX, several areas and price ranges, bookmarks per restaurant, NAVER Maps with the location kept on the phone, result map polish, test bots for group rooms, telemetry, and the five-answer RL policy.
+- Shinseo wrote the [Beta Testing Plan](Beta-Testing-Plan); its metrics and thresholds are fixed before the alpha.
+- Next: in-class alpha on 11/30, also a rehearsal for the beta's telemetry.
+
+## 2026-11-25 (TA meeting)
+
+Iteration 5 TA meeting.
+
+- TA asked how many users quit partway, for example after the sixth question. **Decision:** log session exits and group rooms on the server and report app use to Firebase before the alpha (Shinseo).
+- Merged and reviewed today: host handover, adjustable round time, asking for location again, bookmarks and history per account (Bonjae); going back to earlier restaurants, agree list and the final result popup (Shinseo).
+- Next: Seungho finishes the mascot and app icon by 11/29; Shinseo continues the ONE Store registration.
+
+## 2026-11-23 (Iteration 5 kickoff)
+
+Iteration 5 kickoff meeting, after UAT cycle 2 in class.
+
+- UAT cycle 2: all three testers accepted a dish within 3 proposals and 2 minutes; two allergy rejections to check.
+- Plan, from the Iteration 4 TA feedback:
+  - Group Mode: going back to earlier restaurants, agree list and final result popup (Shinseo); host handover and adjustable round time (Bonjae); result popup design (Seungho).
+  - Design: mascot character, app icon and logo (Seungho).
+  - Personalization (key story 6): bookmarks and history per account (Bonjae).
+  - Mingyu considers moving the server to the course's CPU server. His RL explanation is on the wiki (11/21).
+  - Release: ONE Store registration (Shinseo); alpha pre-survey done (11/22).
+- Deadlines: features 11/25, design 11/29, documents and review 12/4.
+
 # Iteration 4
 
 ## 2026-11-20 (Iteration 4 review)
